@@ -30,7 +30,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   return (
     <div className="flex flex-col min-h-full">
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-sm text-zinc-600">
+        <Link href="/dashboard" className="flex items-center gap-2 text-sm text-zinc-600">
           <HugeiconsIcon icon={ArrowLeft02Icon} size={18} />
           back
         </Link>
@@ -64,7 +64,7 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
           <h2 className="text-xs font-semibold text-zinc-400 uppercase mb-3">lessons</h2>
           <div className="space-y-2">
             {sorted.map((lesson, i) => (
-              <Link key={lesson._id} href={`/courses/${courseId}/lessons/${lesson._id}`}>
+              <Link key={lesson._id} href={`/dashboard/courses/${courseId}/lessons/${lesson._id}`}>
                 <div className="flex items-center gap-4 p-4 rounded-2xl bg-white active:scale-[0.98] transition-transform">
                   <span className="text-xs font-mono text-zinc-400 w-5 text-center">{i + 1}</span>
                   <div className="flex-1 min-w-0">

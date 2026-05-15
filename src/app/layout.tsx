@@ -1,19 +1,34 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { Funnel_Display, Fontdiner_Swanky } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
+import { cn } from "#/lib/utils";
+import { Providers } from "#/lib/providers";
+import { PwaShell } from "#/components/pwa-shell";
+import { TutorFab } from "#/components/tutor-fab";
+import { UserSyncEffect } from "#/components/user-sync-effect";
 
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-sans" });
+const funnel = Funnel_Display({ subsets: ["latin"], variable: "--font-sans" });
+const swanky = Fontdiner_Swanky({ weight: "400", subsets: ["latin"], variable: "--font-swanky" });
 
 export const metadata: Metadata = {
   title: "TeachMeWork",
-  description: "Learn important skills by doing",
+  description: "Study with calm guidance, timed practice, and progress that feels easier to trust.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn("h-full antialiased", manrope.variable, "font-sans")}>
-      <body className="min-h-full flex flex-col bg-zinc-50">{children}</body>
+    <html lang="en" className={cn("h-full antialiased", funnel.variable, swanky.variable, "font-sans")}>
+      <body className="min-h-full flex flex-col bg-zinc-50">
+        <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}>
+          <Providers>
+            <UserSyncEffect />
+            <PwaShell />
+            {children}
+            <TutorFab />
+          </Providers>
+        </ClerkProvider>
+      </body>
     </html>
   );
 }

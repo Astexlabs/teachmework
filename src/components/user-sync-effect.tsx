@@ -2,8 +2,9 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation } from "convex/react";
-import { api } from "@/server/convex/_generated/api";
 import { useEffect } from "react";
+
+import { api } from "#/server/convex/_generated/api";
 
 export function UserSyncEffect() {
   const { user, isLoaded } = useUser();
@@ -17,7 +18,7 @@ export function UserSyncEffect() {
       email: user.primaryEmailAddress?.emailAddress ?? "",
       image: user.imageUrl,
     });
-  }, [isLoaded, user?.id]);
+  }, [isLoaded, upsert, user]);
 
   return null;
 }

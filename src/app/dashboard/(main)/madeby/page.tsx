@@ -10,14 +10,15 @@ const leader = {
 };
 
 const members = [
-  { name: "Arowolo Oluwasegun Daniel", matric: "ND/24/3210005" },
-  { name: "Adewale Marvellous", matric: "ND/24/3210002" },
-  { name: "Adekunle Muideen Adewale", matric: "ND/24/3210001" },
-  { name: "Adesanya Opeyemi", matric: "ND/24/3210003" },
-  { name: "Adesola Saheed Adewale", matric: "ND/24/3210004" },
-  { name: "Bakare Opemipo Oluwafemi", matric: "ND/24/3210008" },
-  { name: "Durojaye Ayomide Joshua", matric: "ND/24/3210009" },
-  { name: "Nwachukwu Chidera Emmanuel", matric: "ND/24/3210006" },
+  { name: "Okoro Ekene Joshua", matric: "P/ND/24/3210014" },
+  { name: "Ame Osato Jessica", matric: "P/ND/24/3210004" },
+  { name: "Nwanagu Arinze Favour", matric: "P/ND/24/3210053" },
+  { name: "Kollie Blessing Tetee", matric: "P/ND/24/3210034" },
+  { name: "Omega Uchechukwu Victor", matric: "P/ND/24/3210031" },
+  { name: "Ganiyu Sodiq Ayomide", matric: "P/ND/24/3210080" },
+  { name: "Clement Victor Chika", matric: "P/ND/24/3210002" },
+  { name: "Ojute Nurudeen Omotayo", matric: "P/nd/24/3210049" },
+  { name: "Adelaja Ifeoluwa Emmanuel", matric: "P/ND/24/3210007" },
 ];
 
 export default function MadeByPage() {
@@ -38,7 +39,10 @@ export default function MadeByPage() {
 
       <ul className="space-y-3">
         {members.map((m) => (
-          <li key={m.matric} className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0">
+          <li
+            key={m.matric}
+            className="flex items-center justify-between py-3 px-2 hover:bg-zinc-100 rounded-lg transition-colors border-b border-zinc-100 last:border-0"
+          >
             <span className="text-sm font-medium text-zinc-900">{m.name}</span>
             <span className="text-xs text-zinc-400 ml-4 shrink-0">{m.matric}</span>
           </li>

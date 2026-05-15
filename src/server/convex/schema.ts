@@ -9,6 +9,52 @@ export default defineSchema({
     image: v.optional(v.string()),
   }).index("by_clerk", ["clerkId"]),
 
+  learnerProfiles: defineTable({
+    identityKey: v.string(),
+    clerkId: v.string(),
+    displayName: v.string(),
+    stage: v.union(
+      v.literal("k6"),
+      v.literal("secondary"),
+      v.literal("college"),
+      v.literal("skills"),
+    ),
+    targetExams: v.array(v.string()),
+    subjects: v.array(v.string()),
+    goals: v.array(v.string()),
+    weakTopics: v.array(
+      v.object({
+        subject: v.string(),
+        topic: v.string(),
+      }),
+    ),
+    pushPermission: v.union(
+      v.literal("default"),
+      v.literal("granted"),
+      v.literal("denied"),
+    ),
+    pushEnabled: v.boolean(),
+    liveClassReminders: v.boolean(),
+    streakReminders: v.boolean(),
+    tournamentReminders: v.boolean(),
+    onboardingComplete: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_identity_key", ["identityKey"])
+    .index("by_clerk_id", ["clerkId"]),
+
+  pushSubscriptions: defineTable({
+    identityKey: v.string(),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    userAgent: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_identity_key", ["identityKey"])
+    .index("by_endpoint", ["endpoint"]),
+
   courses: defineTable({
     title: v.string(),
     description: v.string(),

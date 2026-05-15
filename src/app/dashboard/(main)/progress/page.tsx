@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { api } from "@/server/convex/_generated/api";
 import { useConvexAuth } from "convex/react";
 import { SignInButton } from "@clerk/nextjs";
 import Link from "next/link";
 import Image from "next/image";
-import { SmileDizzyIcon, BookOpen01Icon, PartyIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { SmileDizzyIcon, BookOpen01Icon, PartyIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+
+import { api } from "#/server/convex/_generated/api";
 
 export default function ProgressPage() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -25,11 +26,11 @@ export default function ProgressPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] px-6 text-center">
         <HugeiconsIcon icon={SmileDizzyIcon} size={40} className="text-zinc-300 mb-3" />
-        <h2 className="font-bold text-zinc-900 mb-1">you never enter</h2>
-        <p className="text-sm text-zinc-500 mb-5">sign in first abeg, then we fit track your journey</p>
+        <h2 className="font-bold text-zinc-900 mb-1">Sign in to track progress</h2>
+        <p className="text-sm text-zinc-500 mb-5">Your completed lessons and course progress will appear here.</p>
         <SignInButton mode="modal">
           <button className="bg-zinc-900 text-white text-sm font-medium px-6 py-2.5 rounded-full">
-            sign in sharp sharp
+            Sign in
           </button>
         </SignInButton>
       </div>
@@ -50,11 +51,11 @@ export default function ProgressPage() {
   return (
     <div className="flex flex-col min-h-full">
       <header className="sticky top-0 z-10 bg-zinc-50/80 backdrop-blur px-4 py-3">
-        <h1 className="text-lg font-bold text-zinc-900">my journey</h1>
+        <h1 className="text-lg font-bold text-zinc-900">Progress</h1>
         <p className="text-xs text-zinc-400">
           {summary && summary.totalDone > 0
-            ? `${summary.totalDone} video${summary.totalDone !== 1 ? "s" : ""} don enter — e dey show`
-            : "you never start anything yet"}
+            ? `${summary.totalDone} lesson${summary.totalDone !== 1 ? "s" : ""} completed so far`
+            : "Start a lesson and your progress will begin to show here"}
         </p>
       </header>
 
@@ -62,15 +63,15 @@ export default function ProgressPage() {
         {!summary || summary.courses.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <HugeiconsIcon icon={BookOpen01Icon} size={40} className="text-zinc-300 mb-3" />
-            <h2 className="font-semibold text-zinc-800 mb-1">nothing dey yet o</h2>
+            <h2 className="font-semibold text-zinc-800 mb-1">Nothing yet</h2>
             <p className="text-sm text-zinc-500 mb-5">
-              enter any course, watch video, mark am done — e go appear here
+              Open a course, complete a lesson, and your progress summary will appear here.
             </p>
             <Link
-              href="/"
+              href="/dashboard"
               className="bg-zinc-900 text-white text-sm font-medium px-6 py-2.5 rounded-full"
             >
-              see courses
+              Open library
             </Link>
           </div>
         ) : (
@@ -79,7 +80,7 @@ export default function ProgressPage() {
               {summary?.courses.length} course{summary?.courses.length !== 1 ? "s" : ""} in progress
             </p>
             {(summary?.courses ?? []).map((c) => (
-              <Link key={c.courseId} href={`/courses/${c.courseId}`}>
+              <Link key={c.courseId} href={`/dashboard/courses/${c.courseId}`}>
                 <div className="flex gap-3 bg-white rounded-2xl p-3 active:scale-[0.98] transition-transform">
                   {c.thumbnail && (
                     <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0">
@@ -91,11 +92,20 @@ export default function ProgressPage() {
                     <p className="text-xs text-zinc-400 mt-0.5">by {c.instructorName}</p>
                     <div className="mt-2">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-zinc-500">{c.done}/{c.total} videos</span>
-                        <span className={`flex items-center gap-1 text-xs font-semibold ${c.pct === 100 ? "text-emerald-600" : "text-zinc-700"}`}>
-                          {c.pct === 100
-                            ? <><HugeiconsIcon icon={PartyIcon} size={13} />e don finish</>
-                            : `${c.pct}%`}
+                        <span className="text-xs text-zinc-500">
+                          {c.done}/{c.total} videos
+                        </span>
+                        <span
+                          className={`flex items-center gap-1 text-xs font-semibold ${c.pct === 100 ? "text-emerald-600" : "text-zinc-700"}`}
+                        >
+                          {c.pct === 100 ? (
+                            <>
+                              <HugeiconsIcon icon={PartyIcon} size={13} />
+                              Complete
+                            </>
+                          ) : (
+                            `${c.pct}%`
+                          )}
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">

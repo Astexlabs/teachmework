@@ -69,7 +69,7 @@ export default function LessonPage({
   return (
     <div className="flex flex-col min-h-full">
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur px-4 py-3 flex items-center justify-between">
-        <Link href={`/courses/${courseId}`} className="flex items-center gap-2 text-sm text-zinc-600">
+        <Link href={`/dashboard/courses/${courseId}`} className="flex items-center gap-2 text-sm text-zinc-600">
           <HugeiconsIcon icon={ArrowLeft02Icon} size={18} />
           back
         </Link>

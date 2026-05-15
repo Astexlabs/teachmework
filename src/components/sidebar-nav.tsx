@@ -2,24 +2,33 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home01Icon, Chart01Icon, UserCircleIcon, Group01Icon } from "@hugeicons/core-free-icons";
+import {
+  Home01Icon,
+  Chart01Icon,
+  UserCircleIcon,
+  Group01Icon,
+  Timer01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 const mainNav = [
-  { href: "/", icon: Home01Icon, label: "home" },
-  { href: "/progress", icon: Chart01Icon, label: "my journey" },
-  { href: "/profile", icon: UserCircleIcon, label: "profile" },
+  { href: "/dashboard", icon: Home01Icon, label: "home" },
+  { href: "/dashboard/tests", icon: Timer01Icon, label: "tests" },
+  { href: "/dashboard/progress", icon: Chart01Icon, label: "progress" },
+  { href: "/dashboard/profile", icon: UserCircleIcon, label: "profile" },
 ];
 
 const bottomNav = [
-  { href: "/madeby", icon: Group01Icon, label: "made by" },
+  { href: "/dashboard/madeby", icon: Group01Icon, label: "about" },
 ];
 
 export function SidebarNav() {
   const path = usePathname();
 
   const isActive = (href: string) =>
-    href === "/" ? path === "/" : path.startsWith(href);
+    href === "/dashboard"
+      ? path === "/dashboard" || path === "/dashboard/"
+      : path === href || path.startsWith(`${href}/`);
 
   const linkClass = (href: string) =>
     `w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
