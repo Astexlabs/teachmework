@@ -2,20 +2,74 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-function blogRewrite(request: NextRequest) {
-  const host = request.headers.get("host") ?? "";
-  if (!host.startsWith("blog.")) return null;
-  if (request.nextUrl.pathname === "/blog") return null;
+function hostHeader(request: NextRequest) {
+  return (request.headers.get("host") ?? "").toLowerCase();
+}
+
+function subdomainOf(request: NextRequest) {
+  return hostHeader(request).split(":")[0].split(".")[0];
+}
+
+export function blogRewrite(request: NextRequest) {
+  if (subdomainOf(request) !== "blog") return null;
+
+  const { pathname, search } = request.nextUrl;
+  if (pathname === "/blog" || pathname.startsWith("/api") || pathname.startsWith("/trpc")) {
+    return null;
+  }
 
   // Use new URL with request.url as base so the rewrite stays internal
   // and doesn't carry the blog subdomain into the routing table
-  const target = new URL("/blog", request.url);
+  const target = new URL(`/blog${search}`, request.url);
   return NextResponse.rewrite(target);
 }
 
+// app.<domain> mirrors everything under /dashboard, path for path, so the
+// dashboard reads as its own app instead of a path on the marketing site.
+export function appRewrite(request: NextRequest) {
+  if (subdomainOf(request) !== "app") return null;
+
+  const { pathname, search } = request.nextUrl;
+  if (pathname.startsWith("/api") || pathname.startsWith("/trpc")) return null;
+  // Already-prefixed hits (a stray /dashboard link clicked while on the app
+  // subdomain) resolve directly - don't double up the prefix.
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
+
+  const target = new URL(`/dashboard${pathname === "/" ? "" : pathname}${search}`, request.url);
+  return NextResponse.rewrite(target);
+}
+
+// Direct /dashboard hits on any other host permanently move to the app
+// subdomain, so app. becomes the one canonical way in.
+export function dashboardRedirect(request: NextRequest) {
+  if (subdomainOf(request) === "app") return null;
+
+  const { pathname } = request.nextUrl;
+  if (pathname !== "/dashboard" && !pathname.startsWith("/dashboard/")) return null;
+
+  const host = hostHeader(request);
+  if (!host) return null;
+
+  // Vercel redirects the apex to www before this middleware ever runs, so
+  // "www" needs stripping here too - otherwise this doubles up into the
+  // unroutable app.www.<domain>.
+  const rootHost = host.startsWith("www.") ? host.slice(4) : host;
+
+  const url = request.nextUrl.clone();
+  url.host = `app.${rootHost}`;
+  url.pathname = pathname === "/dashboard" ? "/" : pathname.slice("/dashboard".length);
+  return NextResponse.redirect(url, 308);
+}
+
 export const proxy = clerkMiddleware((auth, request) => {
-  const rewrite = blogRewrite(request);
-  if (rewrite) return rewrite;
+  const blog = blogRewrite(request);
+  if (blog) return blog;
+
+  const app = appRewrite(request);
+  if (app) return app;
+
+  const dashboard = dashboardRedirect(request);
+  if (dashboard) return dashboard;
 });
 
 export const config = {
