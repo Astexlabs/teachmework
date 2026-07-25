@@ -1,139 +1,111 @@
-"use client";
-
-import Image from "next/image";
+import { auth } from "@clerk/nextjs/server";
+import { SignInButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from "@/components/ui/carousel";
+import Image from "next/image";
+import { Faculty_Glyphic } from "next/font/google";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AppleIcon } from "@hugeicons/core-free-icons";
 
-const slides = [
-  {
-    line: "Kemi O. Cohort lead in Lagos",
-    src: "https://plus.unsplash.com/premium_vector-1737640089908-33aad5c07de2?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fGdlbiUyMHolMjBibGFjayUyMHN0dWRlbnRzfGVufDB8fDB8fHww",
-    alt: "Illustration of students learning",
-  },
-  {
-    line: "Tunde M. Switched careers in 8 months",
-    src: "https://plus.unsplash.com/premium_vector-1724472682288-159a82ca89d5?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OXx8Z2VuJTIweiUyMGJsYWNrJTIwc3R1ZGVudHN8ZW58MHx8MHx8fDA%3D",
-    alt: "Illustration of Gen Z students",
-  },
-  {
-    line: "Chioma A. Built her first shipped project here",
-    src: "https://plus.unsplash.com/premium_vector-1733545153197-e664de84eed1?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDI0fHx8ZW58MHx8fHx8",
-    alt: "Illustration related to learning and growth",
-  },
-  {
-    line: "Ibrahim S. Remote-ready from Kano",
-    src: "https://plus.unsplash.com/premium_vector-1728471231080-d3d3dc2dc819?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDI5fHx8ZW58MHx8fHx8",
-    alt: "Illustration of study and collaboration",
-  },
-  {
-    line: "Your cohort next — start today",
-    src: "https://images.unsplash.com/vector-1764619477795-1bead98365d5?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MzJ8fGdlbiUyMHolMjBibGFjayUyMHN0dWRlbnRzfGVufDB8fDB8fHww",
-    alt: "Illustration of Black students and learning",
-  },
-];
+const serif = Faculty_Glyphic({ weight: "400", subsets: ["latin"] });
 
-function useIsMd() {
-  return useSyncExternalStore(
-    (cb) => {
-      const mq = window.matchMedia("(min-width: 768px)");
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => window.matchMedia("(min-width: 768px)").matches,
-    () => false,
-  );
-}
-
-export default function LandingHero() {
-  const isMd = useIsMd();
-  const [api, setApi] = useState<CarouselApi>();
-  const orientation = isMd ? "vertical" : "horizontal";
-
-  useEffect(() => {
-    if (!api) return;
-    const id = setInterval(() => api.scrollNext(), 4200);
-    return () => clearInterval(id);
-  }, [api]);
-
-  const emblaOpts = { loop: true, align: "start" as const, watchDrag: false };
+export default async function LandingHero() {
+  const { userId } = await auth();
 
   return (
-    <section className="bg-lime-400 w-full">
-      <div className="max-w-6xl  mx-auto flex flex-col justify-center md:min-h-0 md:flex-none md:justify-start ">
-        <div className="grid gap-8 md:gap-14 md:grid-cols-2 md:items-center">
-          <div className="text-center md:text-left p-6 pt-44 md:pt-10">
-            <h1 className="[font-family:var(--font-swanky)] text-[clamp(3rem,5.5vw,3.25rem)] font-extrabold md:font-extrabold leading-[1.1]">
-              Calm exam prep and <br />{" "}
-              <span className="text-white ">guided learning</span>
-            </h1>
-            <p className="mt-4 text-sm md:text-lg text-[#1e3932]/75 max-w-md mx-auto md:mx-0 leading-relaxed">
-              Build your routine with structured lessons, timed practice, and a study dashboard that feels easy to trust.
-            </p>
-            <div className="mt-8 flex flex-col sm:items-center gap-3 max-w-lg mx-auto md:mx-0 md:max-w-md w-full">
+    <section className="min-h-screen">
+      <div className="grid items-center gap-12 px-12 lg:grid-cols-2 pt-4">
+        <div className="mx-auto flex w-full max-w-xl flex-col items-center text-center">
+          <h1
+            className={`${serif.className} text-4xl leading-[1.05] md:text-6xl`}
+          >
+            <span className="block">Learn what&apos;s</span>
+            <span className="block">next</span>
+          </h1>
+          <p className="mt-6 text-lg text-[#f5f4ef]/70">
+            Skills-first STEM tutorials for big ambitions
+          </p>
+
+          <div className="mt-6 flex w-full flex-col gap-4 rounded-4xl border border-white/10 bg-[#141412]/40 p-6 backdrop-blur-xl md:p-8 max-w-sm">
+            {userId ? (
               <Link
                 href="/dashboard"
-                className="inline-flex w-full items-center justify-center rounded-full bg-[#1e3932] px-6 py-4 md:py-6 text-sm font-bold text-white hover:bg-[#2d4a42] shrink-0"
+                className="flex items-center justify-center rounded-full bg-white py-3 text-sm font-medium text-black transition-colors hover:bg-white/85"
               >
-                Start free
+                Proceed to dashboard
               </Link>
-              <Link
-                href="/dashboard/tests"
-                className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-6 py-4 md:py-6 text-sm font-bold text-white hover:bg-blue-500 shrink-0"
-              >
-                Explore timed tests
-              </Link>
-            </div>
+            ) : (
+              <>
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    className="flex items-center justify-center gap-3 rounded-full border border-white/15 py-3 text-sm transition-colors hover:bg-white/5"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+                      <path
+                        fill="#4285F4"
+                        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M3.97 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.47.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+                      />
+                    </svg>
+                    Continue with Google
+                  </button>
+                </SignInButton>
+                <span className="text-xs text-[#f5f4ef]/50">OR</span>
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    className="rounded-full bg-white py-3 text-sm font-medium text-black transition-colors hover:bg-white/85"
+                  >
+                    Continue with email
+                  </button>
+                </SignInButton>
+              </>
+            )}
+            {!userId && (
+              <p className="text-xs text-[#f5f4ef]/50">
+                By continuing, you acknowledge TeachMeWork&apos;s{" "}
+                <a
+                  href="#"
+                  className="underline underline-offset-2 hover:text-[#f5f4ef]/80"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
+            )}
           </div>
 
-          <div className="relative w-[100dvw] md:w-full mx-auto md:max-w-lg md:justify-self-end md:h-[100dvh] h-[60dvh] flex items-center justify-center">
-            <Carousel
-              key={orientation}
-              orientation={orientation}
-              opts={emblaOpts}
-              setApi={setApi}
-              className="w-full touch-none"
-            >
-              <CarouselContent
-                className={
-                  isMd
-                    ? "h-[100dvh] -mt-0"
-                    : "h-[50dvh] md:h-[100dvh] -ml-3 md:-ml-0"
-                }
-              >
-                {slides.map((s, i) => (
-                  <CarouselItem
-                    key={s.src}
-                    className={
-                      isMd
-                        ? "pt-0 md:pt-2 basis-10/12 h-[72dvh]"
-                        : "pl-3 basis-10/12 shrink-0"
-                    }
-                  >
-                    <div
-                      className={`relative overflow-hidden rounded-[3rem] shadow-sm bg-zinc-200 aspect-square ${
-                        isMd ? "h-full w-full" : "h-[50dvh] w-full"
-                      }`}
-                    >
-                      <Image
-                        src={s.src}
-                        alt={s.alt}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 767px) 48vw, 42vw"
-                        priority={i === 0}
-                      />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-            </Carousel>
-          </div>
+          <button
+            type="button"
+            disabled
+            className="mt-6 flex items-center gap-2.5 rounded-full border border-white/15 px-5 py-3 text-sm transition-colors opacity-40"
+          >
+            <HugeiconsIcon icon={AppleIcon} size={18} />
+            Download mobile app
+          </button>
+          <span className="text-xs mt-1 opacity-40">Coming soon</span>
+        </div>
+
+        <div className="relative h-[420px] max-w-xl overflow-hidden rounded-2xl lg:h-[86vh]">
+          <Image
+            src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=1600&auto=format&fit=crop"
+            alt="Student working through STEM notes and experiments"
+            fill
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="object-cover"
+            preload
+          />
         </div>
       </div>
     </section>
