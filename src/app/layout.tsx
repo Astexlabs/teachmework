@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Funnel_Display, Fontdiner_Swanky } from "next/font/google";
+import { Funnel_Display, Faculty_Glyphic } from "next/font/google";
 import "./globals.css";
 import { cn } from "#/lib/utils";
 import { Providers } from "#/lib/providers";
+import { ThemeProvider } from "#/components/theme-provider";
 import { PwaShell } from "#/components/pwa-shell";
 import { TutorFab } from "#/components/tutor-fab";
 import { UserSyncEffect } from "#/components/user-sync-effect";
 
 const funnel = Funnel_Display({ subsets: ["latin"], variable: "--font-sans" });
-const swanky = Fontdiner_Swanky({ weight: "400", subsets: ["latin"], variable: "--font-swanky" });
+const swanky = Faculty_Glyphic({ weight: "400", subsets: ["latin"], variable: "--font-faculty-glyphic" });
 
 export const metadata: Metadata = {
   title: "TeachMeWork",
@@ -18,16 +19,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn("h-full antialiased", funnel.variable, swanky.variable, "font-sans")}>
-      <body className="min-h-full flex flex-col bg-zinc-50">
-        <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}>
-          <Providers>
-            <UserSyncEffect />
-            <PwaShell />
-            {children}
-            <TutorFab />
-          </Providers>
-        </ClerkProvider>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("h-full antialiased", funnel.variable, swanky.variable, "font-sans")}
+    >
+      <body className="min-h-full flex flex-col bg-background text-foreground">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+          <ClerkProvider publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}>
+            <Providers>
+              <UserSyncEffect />
+              <PwaShell />
+              {children}
+              <TutorFab />
+            </Providers>
+          </ClerkProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
