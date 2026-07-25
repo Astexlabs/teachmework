@@ -1,6 +1,6 @@
 {
-  "guidelinesHash": "62d72acb9afcc18f658d88dd772f34b5b1da5fa60ef0402e57a784d97c458e57",
-  "agentsMdSectionHash": "bdd389d0532c0f27adb6e74550c00fa2c1708a6236f6baf7419389c5a82f2d78",
-  "claudeMdHash": "bdd389d0532c0f27adb6e74550c00fa2c1708a6236f6baf7419389c5a82f2d78",
-  "agentSkillsSha": "d0fa8085af313029add5740f67198aa42ca60c8d"
+  "guidelinesHash": "f730e6620e882fef21a3e00c5539cc0b472ef26688efd92bf3a42f0711de6888",
+  "agentsMdSectionHash": "1565ce360c64ffd5bd4a44fef3ef846daa8bd4a69f90952ceff1e008df26d768",
+  "claudeMdHash": "1565ce360c64ffd5bd4a44fef3ef846daa8bd4a69f90952ceff1e008df26d768",
+  "agentSkillsSha": "ec1e6baae7d86c7843c22938c75979c016f5c6e9"
 }
