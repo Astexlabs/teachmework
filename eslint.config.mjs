@@ -5,6 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Hard ban: no `setState` synchronously inside a `useEffect` body.
+      // Sync state from props/state during render (conditionally, guarded by
+      // a "prev" comparison) instead - see
+      // https://react.dev/learn/you-might-not-need-an-effect
+      "react-hooks/set-state-in-effect": "error",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

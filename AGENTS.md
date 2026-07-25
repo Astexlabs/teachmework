@@ -100,6 +100,7 @@ hard rules for code style here:
 -: code has to show ur thoughts/steps as u go, shoould make sense by itself by the layout and the way its written not by explaing
 -: doc strs + error/succ msg = super quick/human, no big explain, no formal
 -: always write tests for any functional utility, convex functions, server actions, and route endpoints, you may skip writing tests for ui components
+-: NEVER call `setState` synchronously inside a `useEffect` body to sync/derive state from a prop or other state - that's the "adjusting state when a prop changes" antipattern and causes cascading renders. Enforced as a hard eslint error (`react-hooks/set-state-in-effect` in `eslint.config.mjs`, not just inherited from `eslint-config-next`). If you need to react to a prop/state change, either compute the value inline during render (no state at all), or - only when you truly need to remember a previous render's value - use the conditional-setState-during-render pattern (`if (x !== prevX) { setPrevX(x); setY(...) }`), never inside `useEffect`. Effects are for syncing with things outside React (DOM, subscriptions, routers, timers) - not for mirroring your own props/state.
 
 ## Convex
 
