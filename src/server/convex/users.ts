@@ -3,21 +3,24 @@ import { v } from "convex/values";
 
 export const upsert = mutation({
   args: {
-    clerkId: v.string(),
     name: v.string(),
     email: v.string(),
     image: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("not signed in");
+    const clerkId = identity.subject;
+
     const existing = await ctx.db
       .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", args.clerkId))
+      .withIndex("by_clerk", (q) => q.eq("clerkId", clerkId))
       .unique();
     if (existing) {
-      await ctx.db.patch(existing._id, { name: args.name, image: args.image });
+      await ctx.db.patch(existing._id, { name: args.name, email: args.email, image: args.image });
       return existing._id;
     }
-    return await ctx.db.insert("users", args);
+    return await ctx.db.insert("users", { clerkId, ...args });
   },
 });
 

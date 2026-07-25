@@ -13,7 +13,6 @@ export function UserSyncEffect() {
   useEffect(() => {
     if (!isLoaded || !user) return;
     upsert({
-      clerkId: user.id,
       name: user.fullName ?? user.firstName ?? "User",
       email: user.primaryEmailAddress?.emailAddress ?? "",
       image: user.imageUrl,
