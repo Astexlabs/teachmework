@@ -214,7 +214,7 @@ export default function CoursePage({
               >
                 <HugeiconsIcon
                   icon={courseIcon(path.icon)}
-                  size={16}
+                  size={18}
                   strokeWidth={1.5}
                 />
               </div>
