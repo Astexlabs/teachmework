@@ -23,7 +23,6 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "#/components/ui/input-group";
-import { Message, MessageContent } from "#/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -178,64 +177,64 @@ export function CompanionSheet({
                 aria-busy={typing}
                 className="flex flex-col px-2 pt-6 pb-4"
               >
-                {lines.map((line, i) => (
-                  <MessageScrollerItem
-                    key={`${i}-${line.text.slice(0, 24)}`}
-                    messageId={`line-${i}`}
-                    scrollAnchor={line.from === "you"}
-                    className={runGap(line.from, lines[i - 1]?.from)}
-                  >
-                    <Message align={line.from === "you" ? "end" : "start"}>
-                      <MessageContent className="gap-1">
+                {/* she speaks as plain text; only the learner's own words get a
+                    bubble, so the sheet reads as her talking rather than as two
+                    sides of a chat */}
+                {lines.map((line, i) => {
+                  const mine = line.from === "you";
+                  return (
+                    <MessageScrollerItem
+                      key={`${i}-${line.text.slice(0, 24)}`}
+                      messageId={`line-${i}`}
+                      scrollAnchor={mine}
+                      className={runGap(line.from, lines[i - 1]?.from)}
+                    >
+                      <div
+                        className={cn(
+                          "flex min-w-0 max-w-md flex-col gap-1",
+                          mine && "ml-auto items-end",
+                        )}
+                      >
                         {splitBlocks(line.text).map((block, j) =>
                           block.kind === "math" ? (
                             <MathBlock key={j} tex={block.tex} />
-                          ) : (
+                          ) : mine ? (
                             <Bubble
                               key={j}
-                              variant={line.from === "you" ? "tinted" : "muted"}
-                              align={line.from === "you" ? "end" : "start"}
+                              variant="tinted"
+                              align="end"
                               className="rounded-3xl"
                             >
                               <BubbleContent>
                                 <MathText>{block.text}</MathText>
                               </BubbleContent>
                             </Bubble>
+                          ) : (
+                            <MathText
+                              key={j}
+                              className="block text-xl text-muted-foreground"
+                            >
+                              {block.text}
+                            </MathText>
                           ),
                         )}
-                      </MessageContent>
-                    </Message>
-                  </MessageScrollerItem>
-                ))}
+                      </div>
+                    </MessageScrollerItem>
+                  );
+                })}
 
                 {typing && (
                   <MessageScrollerItem
                     messageId="typing"
                     className={runGap("them", lines.at(-1)?.from)}
                   >
-                    <Message>
-                      <MessageContent>
-                        <Bubble variant="muted">
-                          <BubbleContent>
-                            <span className="text-muted-foreground">
-                              thinking…
-                            </span>
-                          </BubbleContent>
-                        </Bubble>
-                      </MessageContent>
-                    </Message>
+                    <p className="text-xl text-muted-foreground/60">thinking…</p>
                   </MessageScrollerItem>
                 )}
 
                 {err && (
                   <MessageScrollerItem messageId="error" className="mt-5">
-                    <Message>
-                      <MessageContent>
-                        <Bubble variant="destructive">
-                          <BubbleContent>{err}</BubbleContent>
-                        </Bubble>
-                      </MessageContent>
-                    </Message>
+                    <p className="text-destructive">{err}</p>
                   </MessageScrollerItem>
                 )}
               </MessageScrollerContent>
