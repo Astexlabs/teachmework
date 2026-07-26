@@ -1,7 +1,12 @@
 import { v } from "convex/values";
 
 import { gradeSlide } from "../../lib/lessons/grade";
-import { slideBody, slideResponse } from "../../lib/lessons/schema";
+import {
+  figure,
+  slideBody,
+  slideResponse,
+  widgetConfig,
+} from "../../lib/lessons/schema";
 import { mutation, query, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 
@@ -72,7 +77,8 @@ function streakAndXp(
 export const paths = query({
   args: {},
   handler: async (ctx) => {
-    const paths = await ctx.db.query("learningPaths").withIndex("by_order").order("asc").collect();
+    const all = await ctx.db.query("learningPaths").withIndex("by_order").order("asc").collect();
+    const paths = all.filter((p) => !p.hidden);
 
     return Promise.all(
       paths.map(async (path) => {
@@ -80,8 +86,10 @@ export const paths = query({
           .query("learningCourses")
           .withIndex("by_path", (q) => q.eq("pathId", path._id))
           .collect();
-        courses.sort((a, b) => a.order - b.order);
-        return { ...path, courses };
+        // generated side quests belong to one learner and never to the catalog
+        const shared = courses.filter((c) => !c.forClerkId);
+        shared.sort((a, b) => a.order - b.order);
+        return { ...path, courses: shared };
       }),
     );
   },
@@ -103,13 +111,19 @@ export const stats = query({
 export const home = query({
   args: { now: v.number() },
   handler: async (ctx, { now }) => {
-    const path = await ctx.db.query("learningPaths").withIndex("by_order").order("asc").first();
+    const path = await ctx.db
+      .query("learningPaths")
+      .withIndex("by_order")
+      .order("asc")
+      .filter((q) => q.neq(q.field("hidden"), true))
+      .first();
     if (!path) return null;
 
-    const courses = await ctx.db
+    const all = await ctx.db
       .query("learningCourses")
       .withIndex("by_path", (q) => q.eq("pathId", path._id))
       .collect();
+    const courses = all.filter((c) => !c.forClerkId);
     courses.sort((a, b) => a.order - b.order);
 
     const lessonsByCourse = new Map<string, Doc<"learningLessons">[]>();
@@ -177,6 +191,53 @@ function curatedSlides(ctx: QueryCtx, lessonId: Id<"learningLessons">) {
       q.eq("lessonId", lessonId).eq("source", "curated"),
     )
     .collect();
+}
+
+/**
+ * What this learner actually sees: the curated run, with any slide they kept a
+ * reworked version of swapped out, plus the lead-ins they kept, in order.
+ * Unkept slides are left out on purpose - they only live inside the companion
+ * sheet until someone decides to keep them. A fully generated side quest has no
+ * curated slides at all, so it falls out of the same path.
+ */
+async function visibleSlides(
+  ctx: QueryCtx,
+  lessonId: Id<"learningLessons">,
+  clerkId: string | null,
+) {
+  const curated = await curatedSlides(ctx, lessonId);
+  if (!clerkId) return curated.sort((a, b) => a.order - b.order);
+
+  const mine = await ctx.db
+    .query("learningSlides")
+    .withIndex("by_lesson_for_clerk", (q) =>
+      q.eq("lessonId", lessonId).eq("forClerkId", clerkId),
+    )
+    .collect();
+
+  const kept = mine.filter((s) => s.keptAt !== undefined);
+  const variants = new Map(
+    kept.filter((s) => s.variantOf).map((s) => [s.variantOf!, s]),
+  );
+
+  return [
+    ...curated.map((s) => variants.get(s._id) ?? s),
+    ...kept.filter((s) => !s.variantOf),
+  ].sort((a, b) => a.order - b.order);
+}
+
+// a reworded slide and the one it replaces stand in for each other, so keeping
+// a variant after you'd already answered the original doesn't re-lock the lesson
+function solvedWithVariants(
+  slides: Doc<"learningSlides">[],
+  attempts: Doc<"learningAttempts">[],
+) {
+  const solved = new Set(attempts.filter((a) => a.correct).map((a) => a.slideId));
+  for (const s of slides) {
+    if (s.variantOf && solved.has(s.variantOf)) solved.add(s._id);
+    if (s.variantOf && solved.has(s._id)) solved.add(s.variantOf);
+  }
+  return solved;
 }
 
 export const course = query({
@@ -264,6 +325,7 @@ export const lesson = query({
       ),
       solvedSlideIds: v.array(v.id("learningSlides")),
       nextLessonId: v.union(v.id("learningLessons"), v.null()),
+      resumeIndex: v.union(v.number(), v.null()),
     }),
   ),
   handler: async (ctx, { courseIdOrSlug, lessonId }) => {
@@ -274,7 +336,8 @@ export const lesson = query({
     if (!lesson || lesson.courseId !== course._id) return null;
 
     const path = await ctx.db.get(course.pathId);
-    const slides = await curatedSlides(ctx, lessonId);
+    const me = await ctx.auth.getUserIdentity();
+    const slides = await visibleSlides(ctx, lessonId, me?.subject ?? null);
 
     const siblings = await ctx.db
       .query("learningLessons")
@@ -294,6 +357,14 @@ export const lesson = query({
           .collect()
       : [];
     const completions = await completionsForCurrentUser(ctx);
+    const place = identity
+      ? await ctx.db
+          .query("learningPlace")
+          .withIndex("by_clerk_lesson", (q) =>
+            q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+          )
+          .unique()
+      : null;
 
     return {
       lesson: {
@@ -313,6 +384,7 @@ export const lesson = query({
         ...new Set(attempts.filter((a) => a.correct).map((a) => a.slideId)),
       ],
       nextLessonId,
+      resumeIndex: place?.index ?? null,
     };
   },
 });
@@ -360,6 +432,17 @@ export const submitSlide = mutation({
       at: Date.now(),
     });
 
+    // If the companion had a go at this slide, the very next attempt is the
+    // honest read on whether it helped. Only the first one counts.
+    const lastAdapt = await ctx.db
+      .query("learningGenerations")
+      .withIndex("by_slide_at", (q) => q.eq("slideId", slide.variantOf ?? slideId))
+      .order("desc")
+      .first();
+    if (lastAdapt && lastAdapt.clerkId === identity.subject && lastAdapt.solvedAfter === undefined) {
+      await ctx.db.patch(lastAdapt._id, { solvedAfter: correct });
+    }
+
     return { correct, xp, explanation: grader.explanation ?? null };
   },
 });
@@ -371,7 +454,7 @@ export const completeLesson = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("not signed in");
 
-    const slides = await curatedSlides(ctx, lessonId);
+    const slides = await visibleSlides(ctx, lessonId, identity.subject);
     const gradeable = slides.filter(
       (s) => s.body.kind === "interactive" && s.grader,
     );
@@ -382,9 +465,7 @@ export const completeLesson = mutation({
           q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
         )
         .collect();
-      const solved = new Set(
-        attempts.filter((a) => a.correct).map((a) => a.slideId),
-      );
+      const solved = solvedWithVariants(slides, attempts);
       if (gradeable.some((s) => !solved.has(s._id))) {
         throw new Error("answer every question before finishing");
       }
@@ -403,5 +484,232 @@ export const completeLesson = mutation({
       lessonId,
       completedAt: Date.now(),
     });
+  },
+});
+
+/** Everything the companion made for this learner, still theirs to undo. */
+export const keepGenerated = mutation({
+  args: { slideIds: v.array(v.id("learningSlides")) },
+  returns: v.null(),
+  handler: async (ctx, { slideIds }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("not signed in");
+
+    const now = Date.now();
+    for (const id of slideIds) {
+      const slide = await ctx.db.get(id);
+      if (!slide || slide.forClerkId !== identity.subject) continue;
+      await ctx.db.patch(id, { keptAt: now });
+      if (slide.genId) {
+        await ctx.db.patch(slide.genId, { verdict: "kept", verdictAt: now });
+      }
+    }
+    return null;
+  },
+});
+
+export const discardGenerated = mutation({
+  args: { slideIds: v.array(v.id("learningSlides")) },
+  returns: v.null(),
+  handler: async (ctx, { slideIds }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("not signed in");
+
+    const now = Date.now();
+    for (const id of slideIds) {
+      const slide = await ctx.db.get(id);
+      if (!slide || slide.forClerkId !== identity.subject) continue;
+      // the slide goes, the generation row stays - a thumbs-down is worth
+      // keeping for training even though the learner never wants to see it again
+      if (slide.genId) {
+        await ctx.db.patch(slide.genId, { verdict: "discarded", verdictAt: now });
+      }
+      await ctx.db.delete(id);
+    }
+    return null;
+  },
+});
+
+export const sideQuests = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const course = await ctx.db
+      .query("learningCourses")
+      .withIndex("by_for_clerk", (q) => q.eq("forClerkId", identity.subject))
+      .first();
+    if (!course) return [];
+
+    const lessons = await ctx.db
+      .query("learningLessons")
+      .withIndex("by_course", (q) => q.eq("courseId", course._id))
+      .collect();
+    lessons.sort((a, b) => b.order - a.order);
+
+    const completions = await completionsForCurrentUser(ctx);
+    const done = new Set(completions.map((c) => c.lessonId));
+
+    return lessons.map((l) => ({
+      _id: l._id,
+      title: l.title,
+      done: done.has(l._id),
+      href: `/courses/${course.slug}/lessons/${l._id}`,
+    }));
+  },
+});
+
+/**
+ * The conversation so far plus any question left hanging, so closing the sheet
+ * or reloading picks up exactly where they were. The pending grader stays
+ * behind exactly like publicSlide() keeps graders off slides.
+ */
+export const tutorThread = query({
+  args: { slideId: v.id("learningSlides") },
+  returns: v.object({
+    transcript: v.array(
+      v.object({
+        from: v.union(v.literal("them"), v.literal("you")),
+        text: v.string(),
+      }),
+    ),
+    pending: v.union(
+      v.null(),
+      v.object({
+        prompt: v.string(),
+        widget: widgetConfig,
+        figure: v.optional(figure),
+      }),
+    ),
+    suggestions: v.array(v.string()),
+    // anything the companion made that they haven't kept or binned yet
+    unkept: v.array(v.id("learningSlides")),
+  }),
+  handler: async (ctx, { slideId }) => {
+    const empty = { transcript: [], pending: null, suggestions: [], unkept: [] };
+
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return empty;
+
+    const slide = await ctx.db.get(slideId);
+    if (!slide) return empty;
+
+    // read from the db rather than remembering client-side, so swiping the
+    // sheet away mid-decision doesn't strand a slide in limbo
+    const mine = await ctx.db
+      .query("learningSlides")
+      .withIndex("by_lesson_for_clerk", (q) =>
+        q.eq("lessonId", slide.lessonId).eq("forClerkId", identity.subject),
+      )
+      .collect();
+    const unkept = mine.filter((s) => s.keptAt === undefined).map((s) => s._id);
+
+    const session = await ctx.db
+      .query("learningTutorSessions")
+      .withIndex("by_clerk_slide", (q) =>
+        q.eq("clerkId", identity.subject).eq("slideId", slideId),
+      )
+      .filter((q) => q.eq(q.field("status"), "open"))
+      .first();
+    if (!session) return { ...empty, unkept };
+
+    return {
+      transcript: session.transcript ?? [],
+      suggestions: session.suggestions ?? [],
+      pending: session.pending
+        ? {
+            prompt: session.pending.prompt,
+            widget: session.pending.widget,
+            figure: session.pending.figure,
+          }
+        : null,
+      unkept,
+    };
+  },
+});
+
+export const markPlace = mutation({
+  args: { lessonId: v.id("learningLessons"), index: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { lessonId, index }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+
+    const existing = await ctx.db
+      .query("learningPlace")
+      .withIndex("by_clerk_lesson", (q) =>
+        q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+      )
+      .unique();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, { index, updatedAt: Date.now() });
+      return null;
+    }
+    await ctx.db.insert("learningPlace", {
+      clerkId: identity.subject,
+      lessonId,
+      index,
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/**
+ * Everything the companion was holding for this lesson. Runs when someone
+ * actually leaves the player or starts the lesson again - not on a refresh,
+ * which the client tells apart.
+ */
+export const endCompanion = mutation({
+  args: { lessonId: v.id("learningLessons") },
+  returns: v.null(),
+  handler: async (ctx, { lessonId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+
+    const sessions = await ctx.db
+      .query("learningTutorSessions")
+      .withIndex("by_clerk_status", (q) =>
+        q.eq("clerkId", identity.subject).eq("status", "open"),
+      )
+      .collect();
+    for (const s of sessions) {
+      if (s.lessonId === lessonId) await ctx.db.delete(s._id);
+    }
+
+    const mine = await ctx.db
+      .query("learningSlides")
+      .withIndex("by_lesson_for_clerk", (q) =>
+        q.eq("lessonId", lessonId).eq("forClerkId", identity.subject),
+      )
+      .collect();
+    // walking away isn't a thumbs-down, so the generation row keeps its verdict
+    // unset rather than being logged as rejected
+    for (const s of mine) {
+      if (s.keptAt === undefined) await ctx.db.delete(s._id);
+    }
+    return null;
+  },
+});
+
+export const restartLesson = mutation({
+  args: { lessonId: v.id("learningLessons") },
+  returns: v.null(),
+  handler: async (ctx, { lessonId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("not signed in");
+
+    const place = await ctx.db
+      .query("learningPlace")
+      .withIndex("by_clerk_lesson", (q) =>
+        q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+      )
+      .unique();
+    if (place) await ctx.db.delete(place._id);
+
+    // attempts and xp stay - starting the lesson again shouldn't re-award it
+    return null;
   },
 });
