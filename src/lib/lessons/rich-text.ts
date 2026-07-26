@@ -19,10 +19,17 @@ export function stripStrayJson(text: string) {
 
 // a blank line means "new bubble" - short messages read better as two beats
 // than as one paragraph
+// a line that is nothing but maths was meant to be displayed, whichever number
+// of dollars the model reached for
+const ONLY_MATH = /^\$([^$]+)\$$/;
+
 function pushText(out: Block[], chunk: string) {
   for (const para of chunk.split(/\n\s*\n/)) {
     const text = stripStrayJson(para);
-    if (text) out.push({ kind: "text", text });
+    if (!text) continue;
+
+    const alone = ONLY_MATH.exec(text);
+    out.push(alone ? { kind: "math", tex: alone[1].trim() } : { kind: "text", text });
   }
 }
 

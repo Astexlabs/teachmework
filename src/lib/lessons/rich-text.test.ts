@@ -104,3 +104,22 @@ describe("stripStrayJson", () => {
     ]);
   });
 });
+
+describe("standalone equations", () => {
+  it("promotes a line that is only inline maths to its own block", () => {
+    expect(splitBlocks("Try this:\n\n$f(x) = 2x$\n\nWhat is f(3)?")).toEqual([
+      { kind: "text", text: "Try this:" },
+      { kind: "math", tex: "f(x) = 2x" },
+      { kind: "text", text: "What is f(3)?" },
+    ]);
+  });
+
+  it("leaves maths inside a sentence inline", () => {
+    const out = splitBlocks("what can $x$ not be?");
+    expect(out).toEqual([{ kind: "text", text: "what can $x$ not be?" }]);
+  });
+
+  it("still handles a line that is only display maths", () => {
+    expect(splitBlocks("$$2^3 = 8$$")).toEqual([{ kind: "math", tex: "2^3 = 8" }]);
+  });
+});
