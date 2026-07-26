@@ -7,6 +7,8 @@ import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
 import { LearningPathSection } from "./learning-path-section";
 import { LearningPathStrip } from "./learning-path-strip";
+import { SideQuestComposer } from "./side-quest-composer";
+import { SideQuestList } from "./side-quest-list";
 
 export default function DashboardCourses() {
   const paths = useQuery(api.learning.paths, {});
@@ -67,7 +69,10 @@ export default function DashboardCourses() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-10">
+          <SideQuestComposer />
+          <SideQuestList />
+
+          <div className="flex flex-col gap-10 pt-10">
             {paths.map((path) => (
               <LearningPathSection
                 key={path._id}
