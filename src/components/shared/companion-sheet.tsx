@@ -1,0 +1,352 @@
+"use client";
+
+import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { FunctionPlot } from "#/components/shared/function-plot";
+import { MathBlock } from "#/components/shared/math-block";
+import { MathText } from "#/components/shared/math-text";
+import { WidgetView } from "#/components/shared/widget-view";
+import { Bubble, BubbleContent } from "#/components/ui/bubble";
+import { Button } from "#/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "#/components/ui/drawer";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "#/components/ui/input-group";
+import { Message, MessageContent } from "#/components/ui/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "#/components/ui/message-scroller";
+import {
+  emptyResponse,
+  isAnswered,
+  type Figure,
+  type SlideResponse,
+  type WidgetConfig,
+} from "#/lib/lessons/schema";
+import { splitBlocks } from "#/lib/lessons/rich-text";
+import { api } from "#/server/convex/_generated/api";
+import { Id } from "#/server/convex/_generated/dataModel";
+import { cn } from "@/lib/utils";
+
+type Ask = { prompt: string; widget: WidgetConfig; figure?: Figure } | null;
+
+/**
+ * Everything worth keeping lives on the server - transcript, parked question,
+ * and slides awaiting a verdict - so the drawer unmounting on close costs
+ * nothing. Only the draft in the composer is local.
+ */
+export function CompanionSheet({
+  slideId,
+  open,
+  starters,
+  seed,
+  onOpenChange,
+}: {
+  slideId: Id<"learningSlides">;
+  open: boolean;
+  starters: string[];
+  seed: string | null;
+  onOpenChange: (next: boolean) => void;
+}) {
+  const thread = useQuery(api.learning.tutorThread, { slideId });
+  const askTutor = useAction(api.lessonGen.askTutor);
+  const answerTutor = useAction(api.lessonGen.answerTutor);
+  const keep = useMutation(api.learning.keepGenerated);
+  const discard = useMutation(api.learning.discardGenerated);
+
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [res, setRes] = useState<SlideResponse | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const saved = thread?.transcript ?? [];
+  const live: Ask = thread?.pending ?? null;
+  const unkept = thread?.unkept ?? [];
+  const suggestions = thread?.suggestions ?? [];
+
+  // nudges live in the callout by the orb, never in here - the thread only ever
+  // holds things actually said
+  const lines = [
+    ...saved,
+    ...(sent ? [{ from: "you" as const, text: sent }] : []),
+  ];
+
+  // fresh answer slate whenever the question changes, worked out during render
+  const [asked, setAsked] = useState<string | null>(null);
+  const key = live?.prompt ?? null;
+  if (key !== asked) {
+    setAsked(key);
+    setRes(live ? emptyResponse(live.widget) : null);
+  }
+
+  const send = useCallback(
+    async (text: string) => {
+      const said = text.trim();
+      if (!said) return;
+      setSent(said);
+      setDraft("");
+      setTyping(true);
+      setErr(null);
+      try {
+        await askTutor({ slideId, message: said });
+      } catch {
+        setErr("couldn't reach your companion - try again");
+      } finally {
+        setSent(null);
+        setTyping(false);
+      }
+    },
+    [askTutor, slideId],
+  );
+
+  // a question handed over from the lesson (the Why button) opens straight into
+  // an answer instead of a blank sheet. the ref stops a rerender re-asking it.
+  const seeded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || !seed || seeded.current === seed) return;
+    seeded.current = seed;
+    void send(seed);
+  }, [open, seed, send]);
+
+  const answer = async () => {
+    if (!res || typing) return;
+    setTyping(true);
+    setErr(null);
+    try {
+      await answerTutor({ slideId, response: res });
+    } catch {
+      setErr("couldn't send that - try again");
+    } finally {
+      setTyping(false);
+    }
+  };
+
+  // what the companion reckons they'd say next, or canned openers before
+  // there's anything for it to react to
+  const chips = suggestions.length ? suggestions : lines.length ? [] : starters;
+
+  const settle = (keeping: boolean) =>
+    keeping ? keep({ slideIds: unkept }) : discard({ slideIds: unkept });
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      {/* the lesson runs dark whatever theme the app is on, so pin the tokens */}
+      <DrawerContent
+        className={cn(`dark max-h-[92dvh] text-foreground h-[92dvh]`)}
+      >
+        <DrawerTitle className="sr-only">Your companion</DrawerTitle>
+        <DrawerDescription className="sr-only">
+          Ask for help with this slide.
+        </DrawerDescription>
+
+        <MessageScrollerProvider
+          autoScroll
+          defaultScrollPosition="last-anchor"
+          scrollPreviousItemPeek={48}
+        >
+          <MessageScroller className="min-h-0 flex-1">
+            <MessageScrollerViewport>
+              <MessageScrollerContent
+                aria-busy={typing}
+                className="flex flex-col gap-3 px-2 pt-6 pb-4"
+              >
+                {!lines.length && !typing && null}
+
+                {lines.map((line, i) => (
+                  <MessageScrollerItem
+                    key={`${i}-${line.text.slice(0, 24)}`}
+                    messageId={`line-${i}`}
+                    scrollAnchor={line.from === "you"}
+                  >
+                    <Message align={line.from === "you" ? "end" : "start"}>
+                      <MessageContent>
+                        {/* equations break out of the bubble so they get the
+                            width and the size to actually be readable */}
+                        {splitBlocks(line.text).map((block, j) =>
+                          block.kind === "math" ? (
+                            <MathBlock key={j} tex={block.tex} />
+                          ) : (
+                            <Bubble
+                              key={j}
+                              variant={line.from === "you" ? "tinted" : "muted"}
+                              align={line.from === "you" ? "end" : "start"}
+                              className="rounded-3xl"
+                            >
+                              <BubbleContent>
+                                <MathText>{block.text}</MathText>
+                              </BubbleContent>
+                            </Bubble>
+                          ),
+                        )}
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                ))}
+
+                {typing && (
+                  <MessageScrollerItem messageId="typing">
+                    <Message>
+                      <MessageContent>
+                        <Bubble variant="muted">
+                          <BubbleContent>
+                            <span className="text-muted-foreground">
+                              thinking…
+                            </span>
+                          </BubbleContent>
+                        </Bubble>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                )}
+
+                {err && (
+                  <MessageScrollerItem messageId="error">
+                    <Message>
+                      <MessageContent>
+                        <Bubble variant="destructive">
+                          <BubbleContent>{err}</BubbleContent>
+                        </Bubble>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                )}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton className="absolute inset-x-0 bottom-2 mx-auto" />
+          </MessageScroller>
+        </MessageScrollerProvider>
+
+        <div className="flex shrink-0 flex-col gap-3 pt-2">
+          {!live && !unkept.length && !typing && chips.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {chips.map((chip) => (
+                <Button
+                  key={chip}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void send(chip)}
+                  className="rounded-full"
+                >
+                  {chip}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {live && res ? (
+            <>
+              {live.figure?.kind === "plot" && (
+                <div className="flex justify-center">
+                  <FunctionPlot plot={live.figure} />
+                </div>
+              )}
+              <div className="flex justify-center">
+                <WidgetView
+                  widget={live.widget}
+                  res={res}
+                  locked={typing}
+                  onChange={setRes}
+                />
+              </div>
+              <Button
+                size="lg"
+                onClick={answer}
+                disabled={!isAnswered(res) || typing}
+                className="rounded-full"
+              >
+                Answer
+              </Button>
+            </>
+          ) : unkept.length ? (
+            <>
+              <p className="text-muted-foreground">
+                Keep {unkept.length === 1 ? "this" : "these"} in your lesson?
+              </p>
+              <div className="flex gap-3">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={() => settle(false)}
+                  className="flex-1 rounded-full"
+                >
+                  No thanks
+                </Button>
+                <Button
+                  size="lg"
+                  onClick={() => settle(true)}
+                  className="flex-1 rounded-full"
+                >
+                  Keep it
+                </Button>
+              </div>
+            </>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(draft);
+              }}
+            >
+              <InputGroup
+                // the padding around the field is a big part of the tap target
+                // on a phone, so send those taps into the field instead of
+                // letting them land on nothing
+                onPointerDown={(e) => {
+                  if ((e.target as HTMLElement).closest("button")) return;
+                  box.current?.focus();
+                }}
+              >
+                <InputGroupTextarea
+                  ref={box}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send(draft);
+                    }
+                  }}
+                  placeholder="How can I help?"
+                  rows={1}
+                  enterKeyHint="send"
+                  autoCapitalize="sentences"
+                  className="max-h-32 min-h-11 py-2.5"
+                />
+                <InputGroupAddon align="inline-end" className="self-end pb-1.5">
+                  <InputGroupButton
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    disabled={!draft.trim() || typing}
+                    aria-label="Ask"
+                    className="size-9 rounded-full"
+                  >
+                    <HugeiconsIcon icon={ArrowUp01Icon} />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </form>
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
