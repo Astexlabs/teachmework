@@ -2,54 +2,6 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 
-## Project layout
-
-```
-src/
-  app/
-    (dashboard)/        # merchant dashboard — requires Clerk auth
-      (main)/           # home, orders, products, inbox
-      audience/         # customer audience management
-      inventory/        # inventory management
-      onboarding/       # first-run flow
-      pages/            # page builder
-      products/         # product management
-      settings/         # store settings
-    (www)/              # marketing site (landing, blog, docs) — no auth
-    [domain]/           # public storefront — wildcard domain, customer auth
-      _storefront/      # storefront layout + shared components
-      _themes/          # theme implementations
-      account/          # customer account pages
-      auth/             # customer OTP/passkey auth
-      cart/             # cart page
-      shop/             # product listing
-    api/                # Next.js API routes
-    preview/            # storefront preview (no domain required)
-  components/           # shared UI components
-    ui/                 # shadcn primitives
-  hooks/                # shared React hooks
-  lib/
-    context/            # React context providers (cart, theme, edit-mode, etc.)
-    utils.ts            # cn() and misc helpers
-    app-url.ts          # URL helpers
-  server/
-    convex/             # all Convex functions and schema
-      _generated/       # auto-generated — never edit manually
-        ai/guidelines.md  # read this before any Convex work
-examples/               # curated UI screenshots for layout/UX guidance
-```
-
-## App surfaces
-
-**Dashboard** (`src/app/(dashboard)/`)
-- Merchant-facing. Auth via Clerk.
-- All Convex queries/mutations scope data by the merchant's `clerkId`.
-
-**Storefront** (`src/app/[domain]/`)
-- Customer-facing. Served under wildcard domains (subdomain or custom domain).
-- Auth is a separate customer session system (OTP + passkey) — not Clerk.
-- Themes and pages are fetched by domain → merchant lookup.
-
 **Marketing site** (`src/app/(www)/`)
 - Public. No auth.
 
@@ -130,3 +82,11 @@ Convex agent skills for common tasks can be installed by running
 `npx convex ai-files install`.
 
 <!-- convex-ai-end -->
+
+
+Single-context repo. `CONTEXT.md` and `docs/adr/` are created lazily by `/domain-modeling`. See `docs/agents/domain.md`.
+Git and commits
+- anytime you are asked to make granular commits
+- verify the account with `git config --list` and `gh auth status` and report back exactly the username and email
+- for every commit message you must not add any suffix message as in "co-authored by..." this could be added automatically by your tools, so for every commit you must verify this doesnt get added automatically and correct it if it is and remove it
+- you must follow this at all times, no time should this be skipped even for a single commit⏎
