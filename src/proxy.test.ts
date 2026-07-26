@@ -13,35 +13,51 @@ function rewrittenPath(res: ReturnType<typeof appRewrite>) {
 
 describe("blogRewrite", () => {
   it("rewrites the blog subdomain root to /blog", () => {
-    const res = blogRewrite(req("https://blog.example.com/", "blog.example.com"));
+    const res = blogRewrite(
+      req("https://blog.example.com/", "blog.example.com"),
+    );
     expect(res).not.toBeNull();
-    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe("/blog");
+    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe(
+      "/blog",
+    );
   });
 
   it("rewrites any other path on the blog subdomain to /blog", () => {
-    const res = blogRewrite(req("https://blog.example.com/some-post", "blog.example.com"));
-    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe("/blog");
+    const res = blogRewrite(
+      req("https://blog.example.com/some-post", "blog.example.com"),
+    );
+    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe(
+      "/blog",
+    );
   });
 
   it("preserves the query string on rewrite", () => {
-    const res = blogRewrite(req("https://blog.example.com/?utm_source=x", "blog.example.com"));
+    const res = blogRewrite(
+      req("https://blog.example.com/?utm_source=x", "blog.example.com"),
+    );
     const target = new URL(res!.headers.get("x-middleware-rewrite")!);
     expect(target.pathname).toBe("/blog");
     expect(target.searchParams.get("utm_source")).toBe("x");
   });
 
   it("does not rewrite when already on /blog", () => {
-    const res = blogRewrite(req("https://blog.example.com/blog", "blog.example.com"));
+    const res = blogRewrite(
+      req("https://blog.example.com/blog", "blog.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not touch api routes on the blog subdomain", () => {
-    const res = blogRewrite(req("https://blog.example.com/api/tutor", "blog.example.com"));
+    const res = blogRewrite(
+      req("https://blog.example.com/api/tutor", "blog.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not touch trpc routes on the blog subdomain", () => {
-    const res = blogRewrite(req("https://blog.example.com/trpc/foo", "blog.example.com"));
+    const res = blogRewrite(
+      req("https://blog.example.com/trpc/foo", "blog.example.com"),
+    );
     expect(res).toBeNull();
   });
 
@@ -56,19 +72,27 @@ describe("blogRewrite", () => {
   });
 
   it("does not treat 'blogging.example.com' as the blog subdomain", () => {
-    const res = blogRewrite(req("https://blogging.example.com/", "blogging.example.com"));
+    const res = blogRewrite(
+      req("https://blogging.example.com/", "blogging.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("is case-insensitive on the host header", () => {
-    const res = blogRewrite(req("https://BLOG.example.com/", "BLOG.example.com"));
+    const res = blogRewrite(
+      req("https://BLOG.example.com/", "BLOG.example.com"),
+    );
     expect(res).not.toBeNull();
   });
 
   it("handles a host header with a port (local dev)", () => {
-    const res = blogRewrite(req("http://blog.localhost:3030/", "blog.localhost:3030"));
+    const res = blogRewrite(
+      req("http://blog.localhost:3000/", "blog.localhost:3000"),
+    );
     expect(res).not.toBeNull();
-    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe("/blog");
+    expect(new URL(res!.headers.get("x-middleware-rewrite")!).pathname).toBe(
+      "/blog",
+    );
   });
 
   it("does nothing when the host header is missing", () => {
@@ -85,7 +109,9 @@ describe("appRewrite", () => {
   });
 
   it("preserves a nested path instead of collapsing it (unlike blog)", () => {
-    const res = appRewrite(req("https://app.example.com/tests", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/tests", "app.example.com"),
+    );
     expect(rewrittenPath(res)).toBe("/dashboard/tests");
   });
 
@@ -97,46 +123,62 @@ describe("appRewrite", () => {
   });
 
   it("preserves a trailing slash on a nested path", () => {
-    const res = appRewrite(req("https://app.example.com/tests/", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/tests/", "app.example.com"),
+    );
     expect(rewrittenPath(res)).toBe("/dashboard/tests/");
   });
 
   it("preserves the query string on rewrite", () => {
-    const res = appRewrite(req("https://app.example.com/tests?tab=history", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/tests?tab=history", "app.example.com"),
+    );
     const target = new URL(res!.headers.get("x-middleware-rewrite")!);
     expect(target.pathname).toBe("/dashboard/tests");
     expect(target.searchParams.get("tab")).toBe("history");
   });
 
   it("preserves a query string on the bare root path", () => {
-    const res = appRewrite(req("https://app.example.com/?ref=email", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/?ref=email", "app.example.com"),
+    );
     const target = new URL(res!.headers.get("x-middleware-rewrite")!);
     expect(target.pathname).toBe("/dashboard");
     expect(target.searchParams.get("ref")).toBe("email");
   });
 
   it("does not rewrite when already on /dashboard", () => {
-    const res = appRewrite(req("https://app.example.com/dashboard", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/dashboard", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not double-prefix when already on a nested /dashboard path", () => {
-    const res = appRewrite(req("https://app.example.com/dashboard/tests", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/dashboard/tests", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not touch api routes on the app subdomain", () => {
-    const res = appRewrite(req("https://app.example.com/api/tutor", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/api/tutor", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not touch trpc routes on the app subdomain", () => {
-    const res = appRewrite(req("https://app.example.com/trpc/foo", "app.example.com"));
+    const res = appRewrite(
+      req("https://app.example.com/trpc/foo", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("ignores non-app subdomains", () => {
-    const res = appRewrite(req("https://blog.example.com/", "blog.example.com"));
+    const res = appRewrite(
+      req("https://blog.example.com/", "blog.example.com"),
+    );
     expect(res).toBeNull();
   });
 
@@ -146,23 +188,31 @@ describe("appRewrite", () => {
   });
 
   it("does not treat 'appliance.example.com' as the app subdomain", () => {
-    const res = appRewrite(req("https://appliance.example.com/", "appliance.example.com"));
+    const res = appRewrite(
+      req("https://appliance.example.com/", "appliance.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not treat 'myapp.example.com' as the app subdomain", () => {
-    const res = appRewrite(req("https://myapp.example.com/", "myapp.example.com"));
+    const res = appRewrite(
+      req("https://myapp.example.com/", "myapp.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("is case-insensitive on the host header", () => {
-    const res = appRewrite(req("https://APP.example.com/Tests", "APP.example.com"));
+    const res = appRewrite(
+      req("https://APP.example.com/Tests", "APP.example.com"),
+    );
     expect(res).not.toBeNull();
     expect(rewrittenPath(res)).toBe("/dashboard/Tests");
   });
 
   it("handles a host header with a port (local dev)", () => {
-    const res = appRewrite(req("http://app.localhost:3030/tests", "app.localhost:3030"));
+    const res = appRewrite(
+      req("http://app.localhost:3000/tests", "app.localhost:3000"),
+    );
     expect(res).not.toBeNull();
     expect(rewrittenPath(res)).toBe("/dashboard/tests");
   });
@@ -173,14 +223,70 @@ describe("appRewrite", () => {
   });
 });
 
+describe("appRewrite self-corrects app.www.<domain>", () => {
+  it("redirects app.www.<domain> root to clean app.<domain>", () => {
+    const res = appRewrite(
+      req("https://app.www.example.com/", "app.www.example.com"),
+    );
+    expect(res).not.toBeNull();
+    const url = new URL(res!.headers.get("location")!);
+    expect(url.host).toBe("app.example.com");
+    expect(url.pathname).toBe("/");
+  });
+
+  it("redirects app.www.<domain> with path to clean app.<domain>", () => {
+    const res = appRewrite(
+      req("https://app.www.example.com/tests", "app.www.example.com"),
+    );
+    const url = new URL(res!.headers.get("location")!);
+    expect(url.host).toBe("app.example.com");
+    expect(url.pathname).toBe("/tests");
+  });
+
+  it("redirects app.www.<domain> /dashboard to clean app.<domain> /dashboard (no rewrite)", () => {
+    const res = appRewrite(
+      req("https://app.www.example.com/dashboard", "app.www.example.com"),
+    );
+    const url = new URL(res!.headers.get("location")!);
+    expect(url.host).toBe("app.example.com");
+    expect(url.pathname).toBe("/dashboard");
+  });
+
+  it("redirects app.www.<domain> API routes too (www needs fixing regardless)", () => {
+    const res = appRewrite(
+      req("https://app.www.example.com/api/tutor", "app.www.example.com"),
+    );
+    expect(res).not.toBeNull();
+    const url = new URL(res!.headers.get("location")!);
+    expect(url.host).toBe("app.example.com");
+  });
+
+  it("does not redirect a clean app.<domain>", () => {
+    const res = appRewrite(req("https://app.example.com/", "app.example.com"));
+    expect(res).not.toBeNull();
+    expect(res!.headers.get("location")).toBeNull();
+  });
+
+  it("uses a permanent (308) redirect for the self-correction", () => {
+    const res = appRewrite(
+      req("https://app.www.example.com/", "app.www.example.com"),
+    );
+    expect(res!.status).toBe(308);
+  });
+});
+
 describe("blog and app rewrites do not cross-contaminate", () => {
   it("blogRewrite ignores the app subdomain", () => {
-    const res = blogRewrite(req("https://app.example.com/tests", "app.example.com"));
+    const res = blogRewrite(
+      req("https://app.example.com/tests", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("appRewrite ignores the blog subdomain", () => {
-    const res = appRewrite(req("https://blog.example.com/some-post", "blog.example.com"));
+    const res = appRewrite(
+      req("https://blog.example.com/some-post", "blog.example.com"),
+    );
     expect(res).toBeNull();
   });
 });
@@ -191,7 +297,9 @@ function redirectUrl(res: ReturnType<typeof dashboardRedirect>) {
 
 describe("dashboardRedirect", () => {
   it("redirects /dashboard on the main domain to the app subdomain root", () => {
-    const res = dashboardRedirect(req("https://example.com/dashboard", "example.com"));
+    const res = dashboardRedirect(
+      req("https://example.com/dashboard", "example.com"),
+    );
     expect(res).not.toBeNull();
     const url = redirectUrl(res);
     expect(url.host).toBe("app.example.com");
@@ -199,7 +307,9 @@ describe("dashboardRedirect", () => {
   });
 
   it("preserves a nested path across the redirect", () => {
-    const res = dashboardRedirect(req("https://example.com/dashboard/tests", "example.com"));
+    const res = dashboardRedirect(
+      req("https://example.com/dashboard/tests", "example.com"),
+    );
     const url = redirectUrl(res);
     expect(url.host).toBe("app.example.com");
     expect(url.pathname).toBe("/tests");
@@ -207,14 +317,19 @@ describe("dashboardRedirect", () => {
 
   it("preserves a deeply nested path across the redirect", () => {
     const res = dashboardRedirect(
-      req("https://example.com/dashboard/courses/123/lessons/456", "example.com"),
+      req(
+        "https://example.com/dashboard/courses/123/lessons/456",
+        "example.com",
+      ),
     );
     const url = redirectUrl(res);
     expect(url.pathname).toBe("/courses/123/lessons/456");
   });
 
   it("strips a 'www' host instead of doubling it up (Vercel redirects apex to www first)", () => {
-    const res = dashboardRedirect(req("https://www.example.com/dashboard", "www.example.com"));
+    const res = dashboardRedirect(
+      req("https://www.example.com/dashboard", "www.example.com"),
+    );
     const url = redirectUrl(res);
     expect(url.host).toBe("app.example.com");
     expect(url.pathname).toBe("/");
@@ -239,7 +354,9 @@ describe("dashboardRedirect", () => {
   });
 
   it("uses a permanent (308) redirect", () => {
-    const res = dashboardRedirect(req("https://example.com/dashboard", "example.com"));
+    const res = dashboardRedirect(
+      req("https://example.com/dashboard", "example.com"),
+    );
     expect(res!.status).toBe(308);
   });
 
@@ -249,12 +366,16 @@ describe("dashboardRedirect", () => {
   });
 
   it("does not false-positive on a path that merely starts with 'dashboard'", () => {
-    const res = dashboardRedirect(req("https://example.com/dashboardish", "example.com"));
+    const res = dashboardRedirect(
+      req("https://example.com/dashboardish", "example.com"),
+    );
     expect(res).toBeNull();
   });
 
   it("does not redirect when already on the app subdomain (no loop)", () => {
-    const res = dashboardRedirect(req("https://app.example.com/dashboard", "app.example.com"));
+    const res = dashboardRedirect(
+      req("https://app.example.com/dashboard", "app.example.com"),
+    );
     expect(res).toBeNull();
   });
 
@@ -267,21 +388,25 @@ describe("dashboardRedirect", () => {
 
   it("preserves the port for local dev", () => {
     const res = dashboardRedirect(
-      req("http://localhost:3030/dashboard/tests", "localhost:3030"),
+      req("http://localhost:3000/dashboard/tests", "localhost:3000"),
     );
     const url = redirectUrl(res);
-    expect(url.host).toBe("app.localhost:3030");
+    expect(url.host).toBe("app.localhost:3000");
     expect(url.pathname).toBe("/tests");
   });
 
   it("is case-insensitive on the host header", () => {
-    const res = dashboardRedirect(req("https://EXAMPLE.com/dashboard", "EXAMPLE.com"));
+    const res = dashboardRedirect(
+      req("https://EXAMPLE.com/dashboard", "EXAMPLE.com"),
+    );
     expect(res).not.toBeNull();
     expect(redirectUrl(res).host).toBe("app.example.com");
   });
 
   it("does nothing when the host header is missing", () => {
-    const res = dashboardRedirect(new NextRequest("https://example.com/dashboard"));
+    const res = dashboardRedirect(
+      new NextRequest("https://example.com/dashboard"),
+    );
     expect(res).toBeNull();
   });
 });

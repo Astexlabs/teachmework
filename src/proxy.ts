@@ -29,6 +29,15 @@ export function blogRewrite(request: NextRequest) {
 export function appRewrite(request: NextRequest) {
   if (subdomainOf(request) !== "app") return null;
 
+  // Self-correct: if somehow on app.www.<domain> (from Vercel's platform
+  // redirect interacting with our app subdomain), bounce to clean app.<domain>.
+  const host = hostHeader(request);
+  if (host.startsWith("app.www.")) {
+    const url = request.nextUrl.clone();
+    url.host = host.replace(/^app\.www\./, "app.");
+    return NextResponse.redirect(url, 308);
+  }
+
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api") || pathname.startsWith("/trpc")) return null;
   // Already-prefixed hits (a stray /dashboard link clicked while on the app
@@ -57,6 +66,11 @@ export function dashboardRedirect(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   url.host = `app.${rootHost}`;
+  // Platform redirects can bounce through www, producing
+  // app.www.<domain>. Catch and clean it up defensively.
+  if (url.hostname.startsWith("app.www.")) {
+    url.hostname = "app." + url.hostname.slice("app.www.".length);
+  }
   url.pathname = pathname === "/dashboard" ? "/" : pathname.slice("/dashboard".length);
   return NextResponse.redirect(url, 308);
 }
