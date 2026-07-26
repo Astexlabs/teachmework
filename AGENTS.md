@@ -62,11 +62,14 @@ examples/               # curated UI screenshots for layout/UX guidance
 ## Dev commands
 
 ```bash
-pnpm dev          # starts Next.js (port 3030) + Convex dev in parallel
+pnpm all          # Next.js (port 3000) + Convex dev in one terminal via concurrently
+pnpm dev          # Next.js (port 3000) + Convex dev in one terminal
+pnpm dev:next     # Next.js only (port 3000)
+pnpm dev:db       # Convex only
 pnpm typecheck    # tsc --noEmit — run this explicitly, build ignores type errors
 pnpm test         # vitest unit tests
 pnpm test:e2e     # playwright e2e
-pnpm lint:fix     # eslint autofix
+pnpm lint         # eslint
 ```
 
 `typescript.ignoreBuildErrors` is `true` in `next.config.ts`. Type errors won't fail `pnpm build`. Always run `pnpm typecheck` to catch them.
@@ -92,6 +95,7 @@ hard rules for code style here:
 -: every tsx file should have only 1 component no matter how small the other addon component is, components of pages should be in their corresponding _components folder, for shared components it should be in the general components/shared (create it if it doesnt exist), look into the shared components folder for shared components to see if the request matches an existing component
 -: absof**kinglutely no shadows or shadcn Cards, NO BORDERS UNLESS CLEARLY NECCESSARY TO SEPERATE UI ELEMENTS
 -: no comments in code unless rly needed for some tradeoff, dont add unless u must
+-: CAUTION - this rule gets broken constantly, watch it closely: default to zero comments. Before adding one, ask "would a future reader be genuinely confused without this?" - if the answer is "it's just nice context" or "it explains what the code does," delete it. Naming and structure carry that job. Only a real non-obvious tradeoff, a workaround for a specific bug, or a hidden invariant earns a comment, and even then keep it to one short line.
 -: use lowercases for file names wit dashes (-), vars n funcs with camelCase only
 -: code vibe has to be like a talented but senior dev, with deep understanding of code writing and tricks around specialized syntax
 -: no syntactic sugaring, no cosmetic coding styles, has to be functional and with reasons and intentions
@@ -101,6 +105,7 @@ hard rules for code style here:
 -: doc strs + error/succ msg = super quick/human, no big explain, no formal
 -: always write tests for any functional utility, convex functions, server actions, and route endpoints, you may skip writing tests for ui components
 -: NEVER call `setState` synchronously inside a `useEffect` body to sync/derive state from a prop or other state - that's the "adjusting state when a prop changes" antipattern and causes cascading renders. Enforced as a hard eslint error (`react-hooks/set-state-in-effect` in `eslint.config.mjs`, not just inherited from `eslint-config-next`). If you need to react to a prop/state change, either compute the value inline during render (no state at all), or - only when you truly need to remember a previous render's value - use the conditional-setState-during-render pattern (`if (x !== prevX) { setPrevX(x); setY(...) }`), never inside `useEffect`. Effects are for syncing with things outside React (DOM, subscriptions, routers, timers) - not for mirroring your own props/state.
+-: NEVER put derived arrays/objects in `useMemo` or `useCallback` dependency arrays — `.split()`, `.filter()`, `.map()`, `{}`, `[]` produce new references every render and defeat memoization. Instead, depend on the stable source value (strings, numbers, booleans) and derive inside the memo callback, or wrap the derivation in its own `useMemo`.
 
 ## Convex
 
