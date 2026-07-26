@@ -96,6 +96,43 @@ describe("splitBlocks", () => {
   });
 });
 
+describe("stranded punctuation", () => {
+  it("drops a question mark orphaned by a lifted equation", () => {
+    expect(
+      splitBlocks(
+        "what happens if you substitute $x = 3$ into $\\frac{x^2-9}{x-3}$? What do you get?",
+      ),
+    ).toEqual([
+      { kind: "text", text: "what happens if you substitute" },
+      { kind: "math", tex: "x = 3" },
+      { kind: "text", text: "into" },
+      { kind: "math", tex: "\\frac{x^2-9}{x-3}" },
+      { kind: "text", text: "What do you get?" },
+    ]);
+  });
+
+  it("keeps the punctuation when it's all that follows", () => {
+    expect(splitBlocks("what happens if you substitute $x = 3$?")).toEqual([
+      { kind: "text", text: "what happens if you substitute?" },
+      { kind: "math", tex: "x = 3" },
+    ]);
+  });
+
+  it("still drops a stranded comma", () => {
+    expect(splitBlocks("given $y = 2x$, what is y?")).toEqual([
+      { kind: "text", text: "given" },
+      { kind: "math", tex: "y = 2x" },
+      { kind: "text", text: "what is y?" },
+    ]);
+  });
+
+  it("never opens a bubble on punctuation", () => {
+    for (const b of splitBlocks("try $x = 1$. then $y = 2$! now what?")) {
+      if (b.kind === "text") expect(b.text).not.toMatch(/^[,;:?.!]/);
+    }
+  });
+});
+
 describe("previewText", () => {
   it("drops every display form to inline so it fits one line", () => {
     expect(previewText("Try $$f(x) = 2x$$ now")).toBe("Try $f(x) = 2x$ now");

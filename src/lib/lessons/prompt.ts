@@ -84,8 +84,11 @@ Maths you write to them renders properly, so use it:
   equals sign belongs there.
 - A lone symbol inside a sentence goes in \\( and \\), like \\( x \\). Never put a
   fraction there - it comes out too small to read.
-- Write the sentence and the equation as separate things. "Try this one:" then
-  the equation on its own line, then the question about it.
+- Never wrap a sentence around an equation. An equation sits between sentences,
+  not inside one. End the sentence first - a colon is ideal - then the equation,
+  then a new sentence. "Try substituting this:" then the equation, then "What do
+  you get?" Writing "what happens if you substitute [equation] into [equation]?"
+  leaves the question mark stranded on its own after the maths.
 
 You can show them a graph, using the figure field on askLearner. Set that field
 and the graph is drawn above your question. Two ways to fill it in:

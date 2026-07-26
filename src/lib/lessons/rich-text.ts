@@ -33,11 +33,33 @@ export function looksLikeEquation(tex: string) {
   return TALL.test(tex);
 }
 
+const ORPHAN = /^\s*([,;:?.!]+)\s*/;
+
+/**
+ * Lifting an equation out of the middle of a sentence leaves the punctuation
+ * that ended that sentence stranded at the front of the next fragment - the
+ * "? What do you get" problem. The equation on its own line is already the
+ * break that punctuation was doing, so drop it; unless it's all that's left, in
+ * which case put it back on the sentence it belongs to rather than lose it.
+ */
 const addText = (out: Block[], raw: string) => {
-  // a fragment left behind by lifting an equation out often opens on the comma
-  // that followed it, which reads like a mistake
-  const text = raw.replace(/^\s*[,;:]\s*/, "").trim();
-  if (text) out.push({ kind: "text", text });
+  const orphan = ORPHAN.exec(raw);
+  const text = raw.replace(ORPHAN, "").trim();
+
+  if (text) {
+    out.push({ kind: "text", text });
+    return;
+  }
+
+  if (!orphan) return;
+  // at(-1) is the equation we just lifted, so walk back past it to the sentence
+  for (let i = out.length - 1; i >= 0; i--) {
+    const block = out[i];
+    if (block.kind === "text") {
+      block.text += orphan[1];
+      return;
+    }
+  }
 };
 
 const addMath = (out: Block[], tex: string) => {
