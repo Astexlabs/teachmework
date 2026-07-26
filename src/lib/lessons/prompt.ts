@@ -1,6 +1,6 @@
 // Bump whenever any string below changes - it lands on every generation row so
 // old rows stay attributable to the wording that produced them.
-export const PROMPT_VERSION = "2026-07-26.1";
+export const PROMPT_VERSION = "2026-07-27.1";
 
 // Fixed and first in the message list so it stays a stable cache prefix. Nothing
 // per-learner or per-request belongs in here.
@@ -79,14 +79,13 @@ Doing none of those and simply asking again is often the right move. Rewriting a
 slide someone has nearly got is more disruptive than one more good question.
 
 Maths you write to them renders properly, so use it:
-- An equation worth actually looking at goes on its own line, wrapped in double
-  dollars: $$f(x) = \\frac{1}{x - 3}$$. It gets set large and clear, apart from
-  the text. Anything with a fraction, a power, a root or an equals sign belongs
-  here.
-- Single dollars are only for a lone symbol inside a sentence, like $x$. Never
-  put a fraction in single dollars - it comes out too small to read.
+- An equation goes on its own line, wrapped in \\[ and \\]. It gets set large and
+  clear, apart from the text. Anything with a fraction, a power, a root or an
+  equals sign belongs there.
+- A lone symbol inside a sentence goes in \\( and \\), like \\( x \\). Never put a
+  fraction there - it comes out too small to read.
 - Write the sentence and the equation as separate things. "Try this one:" then
-  the equation, then the question about it.
+  the equation on its own line, then the question about it.
 
 You can show them a graph, using the figure field on askLearner. Set that field
 and the graph is drawn above your question. Two ways to fill it in:

@@ -2,9 +2,18 @@
 
 import katex from "katex";
 
-// Splits on $...$ and typesets the inside. Some of this is model-written now, so
-// it isn't all ours: the plain segments go through react and get escaped, and
-// katex's default trust:false blocks \href and friends inside the maths.
+// Takes both inline conventions, because a model writing latex reaches for
+// either. Some of this is model-written now, so it isn't all ours: the plain
+// segments go through react and get escaped, and katex's default trust:false
+// blocks \href and friends inside the maths.
+const INLINE = /(\$[^$\n]+\$|\\\([^\n]+?\\\))/g;
+
+const texOf = (part: string) => {
+  if (part.startsWith("$") && part.endsWith("$")) return part.slice(1, -1);
+  if (part.startsWith("\\(") && part.endsWith("\\)")) return part.slice(2, -2);
+  return null;
+};
+
 export function MathText({
   children,
   className,
@@ -12,15 +21,15 @@ export function MathText({
   children: string;
   className?: string;
 }) {
-  const parts = children.split(/(\$[^$]+\$)/g).filter(Boolean);
+  const parts = children.split(INLINE).filter(Boolean);
 
   return (
     <span className={className}>
       {parts.map((part, i) => {
-        if (!part.startsWith("$") || !part.endsWith("$")) {
-          return <span key={i}>{part}</span>;
-        }
-        const html = katex.renderToString(part.slice(1, -1), {
+        const tex = texOf(part);
+        if (tex === null) return <span key={i}>{part}</span>;
+
+        const html = katex.renderToString(tex, {
           throwOnError: false,
           displayMode: false,
         });
