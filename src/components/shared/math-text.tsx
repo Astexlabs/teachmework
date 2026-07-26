@@ -2,9 +2,9 @@
 
 import katex from "katex";
 
-// Splits on $...$ and typesets the inside. Content is platform-authored, never
-// learner input, so the rendered html is ours - and katex's default trust:false
-// blocks \href and friends regardless.
+// Splits on $...$ and typesets the inside. Some of this is model-written now, so
+// it isn't all ours: the plain segments go through react and get escaped, and
+// katex's default trust:false blocks \href and friends inside the maths.
 export function MathText({
   children,
   className,
