@@ -11,11 +11,12 @@
 import type * as comments from "../comments.js";
 import type * as courses from "../courses.js";
 import type * as learnerProfiles from "../learnerProfiles.js";
+import type * as learning from "../learning.js";
 import type * as lessons from "../lessons.js";
 import type * as progress from "../progress.js";
 import type * as pushSubscriptions from "../pushSubscriptions.js";
 import type * as seed from "../seed.js";
-import type * as users from "../users.js";
+import type * as seedLearning from "../seedLearning.js";
 import type * as videos from "../videos.js";
 
 import type {
@@ -28,11 +29,12 @@ declare const fullApi: ApiFromModules<{
   comments: typeof comments;
   courses: typeof courses;
   learnerProfiles: typeof learnerProfiles;
+  learning: typeof learning;
   lessons: typeof lessons;
   progress: typeof progress;
   pushSubscriptions: typeof pushSubscriptions;
   seed: typeof seed;
-  users: typeof users;
+  seedLearning: typeof seedLearning;
   videos: typeof videos;
 }>;
 
