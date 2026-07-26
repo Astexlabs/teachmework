@@ -44,7 +44,7 @@ export function buildLearnerRecommendations(
       heroTitle: "Build your study plan",
       heroBody: "Choose your level, subjects, and goals so the app can guide what to do next.",
       nextAction: {
-        href: "/dashboard/profile",
+        href: "/",
         label: "Set level and subjects",
         reason: "Your dashboard gets better once we know what you are preparing for.",
       },
@@ -72,7 +72,7 @@ export function buildLearnerRecommendations(
       heroTitle: `${name}, keep your prep moving`,
       heroBody: `You have momentum already. A short focused round on ${weak.topic} will tighten your next result.`,
       nextAction: {
-        href: "/dashboard/tests",
+        href: "/tests",
         label: `Practice ${weak.topic}`,
         reason: `${weak.subject} is your clearest improvement lane right now.`,
       },
@@ -93,7 +93,7 @@ export function buildLearnerRecommendations(
       ? "Your recent progress is steady. Keep the rhythm going with another focused session."
       : "Start with one calm session today and let the app build your next steps from there.",
     nextAction: {
-      href: "/dashboard",
+      href: "/",
       label: "Continue your study library",
       reason: "The next best move is to keep building familiarity before harder mocks.",
     },

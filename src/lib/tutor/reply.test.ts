@@ -32,7 +32,7 @@ describe("buildTutorReply", () => {
     ).toMatchObject({
       title: "Let's set your study path",
       cta: {
-        href: "/dashboard/profile",
+        href: "/",
         label: "Set level and subjects",
       },
     });

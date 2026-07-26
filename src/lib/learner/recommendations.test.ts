@@ -12,7 +12,7 @@ describe("buildLearnerRecommendations", () => {
     ).toMatchObject({
       heroTitle: "Build your study plan",
       nextAction: {
-        href: "/dashboard/profile",
+        href: "/",
         label: "Set level and subjects",
       },
     });
@@ -36,7 +36,7 @@ describe("buildLearnerRecommendations", () => {
     ).toMatchObject({
       heroTitle: "Ada, keep your prep moving",
       nextAction: {
-        href: "/dashboard/tests",
+        href: "/tests",
         label: "Practice Algebra",
       },
       tournament: {
@@ -62,7 +62,7 @@ describe("buildLearnerRecommendations", () => {
       }),
     ).toMatchObject({
       nextAction: {
-        href: "/dashboard",
+        href: "/",
         label: "Continue your study library",
       },
     });

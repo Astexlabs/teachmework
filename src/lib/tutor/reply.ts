@@ -26,7 +26,7 @@ export function buildTutorReply(input: TutorReplyInput): TutorReply {
       body: "I can coach better once I know your level, subjects, and target exam.",
       chips: ["Level", "Subjects", "Goal"],
       cta: {
-        href: "/dashboard/profile",
+        href: "/",
         label: "Set level and subjects",
       },
     };
