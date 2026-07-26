@@ -32,6 +32,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
+import { splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
   isAnswered,
@@ -39,12 +40,16 @@ import {
   type SlideResponse,
   type WidgetConfig,
 } from "#/lib/lessons/schema";
-import { splitBlocks } from "#/lib/lessons/rich-text";
+import { cn } from "#/lib/utils";
 import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
-import { cn } from "@/lib/utils";
 
 type Ask = { prompt: string; widget: WidgetConfig; figure?: Figure } | null;
+
+type From = "them" | "you";
+
+const runGap = (from: From, prev: From | undefined) =>
+  prev === undefined ? "" : prev === from ? "mt-1" : "mt-5";
 
 /**
  * Everything worth keeping lives on the server - transcript, parked question,
@@ -150,7 +155,9 @@ export function CompanionSheet({
     <Drawer open={open} onOpenChange={onOpenChange}>
       {/* the lesson runs dark whatever theme the app is on, so pin the tokens */}
       <DrawerContent
-        className={cn(`dark max-h-[92dvh] text-foreground h-[92dvh]`)}
+        className={cn(
+          `dark max-h-[92dvh] text-foreground h-[92dvh] border-none`,
+        )}
       >
         <DrawerTitle className="sr-only">Your companion</DrawerTitle>
         <DrawerDescription className="sr-only">
@@ -164,22 +171,22 @@ export function CompanionSheet({
         >
           <MessageScroller className="min-h-0 flex-1">
             <MessageScrollerViewport>
+              {/* spacing lives on the rows, not as a container gap, so a run
+                  from one speaker reads as one block and the change of speaker
+                  is what you see */}
               <MessageScrollerContent
                 aria-busy={typing}
-                className="flex flex-col gap-3 px-2 pt-6 pb-4"
+                className="flex flex-col px-2 pt-6 pb-4"
               >
-                {!lines.length && !typing && null}
-
                 {lines.map((line, i) => (
                   <MessageScrollerItem
                     key={`${i}-${line.text.slice(0, 24)}`}
                     messageId={`line-${i}`}
                     scrollAnchor={line.from === "you"}
+                    className={runGap(line.from, lines[i - 1]?.from)}
                   >
                     <Message align={line.from === "you" ? "end" : "start"}>
-                      <MessageContent>
-                        {/* equations break out of the bubble so they get the
-                            width and the size to actually be readable */}
+                      <MessageContent className="gap-1">
                         {splitBlocks(line.text).map((block, j) =>
                           block.kind === "math" ? (
                             <MathBlock key={j} tex={block.tex} />
@@ -202,7 +209,10 @@ export function CompanionSheet({
                 ))}
 
                 {typing && (
-                  <MessageScrollerItem messageId="typing">
+                  <MessageScrollerItem
+                    messageId="typing"
+                    className={runGap("them", lines.at(-1)?.from)}
+                  >
                     <Message>
                       <MessageContent>
                         <Bubble variant="muted">
@@ -218,7 +228,7 @@ export function CompanionSheet({
                 )}
 
                 {err && (
-                  <MessageScrollerItem messageId="error">
+                  <MessageScrollerItem messageId="error" className="mt-5">
                     <Message>
                       <MessageContent>
                         <Bubble variant="destructive">
@@ -337,7 +347,7 @@ export function CompanionSheet({
                     size="icon-sm"
                     disabled={!draft.trim() || typing}
                     aria-label="Ask"
-                    className="size-9 rounded-full"
+                    className="size-10 rounded-full"
                   >
                     <HugeiconsIcon icon={ArrowUp01Icon} />
                   </InputGroupButton>
