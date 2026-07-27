@@ -10,6 +10,15 @@ function subdomainOf(request: NextRequest) {
   return hostHeader(request).split(":")[0].split(".")[0];
 }
 
+// Our own sign-in and sign-up, which have to sit outside both the app rewrite
+// and the gate: rewritten they'd land under /dashboard where no page exists,
+// and gated they'd redirect to themselves forever.
+export function isAuthPath(pathname: string) {
+  return ["/sign-in", "/sign-up"].some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
 export function blogRewrite(request: NextRequest) {
   if (subdomainOf(request) !== "blog") return null;
 
@@ -40,6 +49,7 @@ export function appRewrite(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api") || pathname.startsWith("/trpc")) return null;
+  if (isAuthPath(pathname)) return null;
   // Already-prefixed hits (a stray /dashboard link clicked while on the app
   // subdomain) resolve directly - don't double up the prefix.
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
@@ -85,6 +95,7 @@ export function needsAuth(request: NextRequest) {
   if (hostHeader(request).startsWith("app.www.")) return false;
 
   const { pathname } = request.nextUrl;
+  if (isAuthPath(pathname)) return false;
   return !pathname.startsWith("/api") && !pathname.startsWith("/trpc");
 }
 

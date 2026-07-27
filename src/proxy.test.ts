@@ -441,3 +441,40 @@ describe("needsAuth", () => {
     expect(needsAuth(req("http://app.localhost:3000/", "app.localhost:3000"))).toBe(true);
   });
 });
+
+describe("auth pages", () => {
+  // gated, they would redirect to themselves; rewritten, they would land under
+  // /dashboard where no page exists. both failures look like a broken login.
+  it("never gates sign-in or sign-up", () => {
+    expect(needsAuth(req("https://app.example.com/sign-in", "app.example.com"))).toBe(false);
+    expect(needsAuth(req("https://app.example.com/sign-up", "app.example.com"))).toBe(false);
+  });
+
+  it("never gates the catch-all segments clerk routes through", () => {
+    expect(
+      needsAuth(req("https://app.example.com/sign-in/factor-one", "app.example.com")),
+    ).toBe(false);
+    expect(
+      needsAuth(req("https://app.example.com/sign-up/verify-email-address", "app.example.com")),
+    ).toBe(false);
+  });
+
+  it("leaves them at the root instead of rewriting into /dashboard", () => {
+    expect(appRewrite(req("https://app.example.com/sign-in", "app.example.com"))).toBeNull();
+    expect(
+      appRewrite(req("https://app.example.com/sign-up/verify-email-address", "app.example.com")),
+    ).toBeNull();
+  });
+
+  it("still gates everything else on the app subdomain", () => {
+    expect(needsAuth(req("https://app.example.com/myaccount", "app.example.com"))).toBe(true);
+    expect(needsAuth(req("https://app.example.com/profile", "app.example.com"))).toBe(true);
+  });
+
+  // a lesson called "sign-in-sheets" must not fall through the gate
+  it("only matches the whole segment", () => {
+    expect(
+      needsAuth(req("https://app.example.com/sign-in-sheets", "app.example.com")),
+    ).toBe(true);
+  });
+});
