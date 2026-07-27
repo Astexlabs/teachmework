@@ -50,9 +50,8 @@ export function MathField({
       MathfieldElement.fontsDirectory = "/mathlive-fonts";
 
       const el = new MathfieldElement();
-      el.value = latest.current.value;
-      // its keyboard is the whole point here, so never fall back to the device one
-      el.mathVirtualKeyboardPolicy = "manual";
+      // plain css is safe before mounting; anything that touches the mathfield
+      // itself is not, so it all waits until after the append below
       el.style.width = "100%";
       el.style.fontSize = "1rem";
       el.style.padding = "0";
@@ -61,8 +60,15 @@ export function MathField({
       el.style.setProperty("--caret-color", "currentColor");
       el.style.setProperty("--selection-background-color", "rgba(163,230,53,0.25)");
 
-      // the menu and keyboard toggles live in the shadow root, and we don't want
-      // either: the keypad is always on screen, so a toggle for it is noise
+      host.current.append(el);
+      field = el;
+
+      el.value = latest.current.value;
+      // its keypad is the whole point here, so never fall back to the device one
+      el.mathVirtualKeyboardPolicy = "manual";
+
+      // the menu and keyboard toggles live in the shadow root, which only exists
+      // once mounted. the keypad is always on screen, so a toggle for it is noise
       el.menuItems = [];
       const skin = document.createElement("style");
       skin.textContent = `
@@ -78,9 +84,6 @@ export function MathField({
           latest.current.onSubmit();
         }
       });
-
-      host.current.append(el);
-      field = el;
 
       if (keypad.current) {
         keyboard.container = keypad.current;
