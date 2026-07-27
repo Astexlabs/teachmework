@@ -14,6 +14,27 @@ export function stripStrayJson(text: string) {
     .trim();
 }
 
+/**
+ * Models reach for markdown however plainly you ask them not to, and a stray
+ * **bold** renders as literal asterisks. Only ever run this on prose - the maths
+ * is pulled out first, so a latex ^ or _ never reaches it.
+ *
+ * The single-marker rules need a boundary on both sides or "2 * 3 * 4" loses its
+ * operators and "cost_per_item" loses its underscores.
+ */
+const MARKDOWN: [RegExp, string][] = [
+  [/\*\*([^\n*]+)\*\*/g, "$1"],
+  [/__([^\n_]+)__/g, "$1"],
+  [/(^|[\s(])\*([^\s*][^\n*]*?)\*(?=[\s).,;:!?]|$)/g, "$1$2"],
+  [/(^|[\s(])_([^\s_][^\n_]*?)_(?=[\s).,;:!?]|$)/g, "$1$2"],
+  [/`([^`\n]+)`/g, "$1"],
+  [/^#{1,6}[ \t]+/gm, ""],
+];
+
+export function stripMarkdown(text: string) {
+  return MARKDOWN.reduce((s, [re, to]) => s.replace(re, to), text);
+}
+
 // Both conventions, because a model writing latex reaches for either. $$..$$ and
 // \[..\] mean display; $..$ and \(..\) mean inline. Katex's own auto-render
 // leaves bare $ out of its defaults (it collides with currency), so we take it
@@ -94,7 +115,7 @@ function pushParagraph(out: Block[], para: string) {
 // than as one paragraph
 function pushText(out: Block[], chunk: string) {
   for (const para of chunk.split(/\n\s*\n/)) {
-    const text = stripStrayJson(para);
+    const text = stripMarkdown(stripStrayJson(para));
     if (text) pushParagraph(out, text);
   }
 }

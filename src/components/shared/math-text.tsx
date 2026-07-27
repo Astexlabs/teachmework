@@ -2,6 +2,8 @@
 
 import katex from "katex";
 
+import { stripMarkdown } from "#/lib/lessons/rich-text";
+
 // Takes both inline conventions, because a model writing latex reaches for
 // either. Some of this is model-written now, so it isn't all ours: the plain
 // segments go through react and get escaped, and katex's default trust:false
@@ -27,7 +29,7 @@ export function MathText({
     <span className={className}>
       {parts.map((part, i) => {
         const tex = texOf(part);
-        if (tex === null) return <span key={i}>{part}</span>;
+        if (tex === null) return <span key={i}>{stripMarkdown(part)}</span>;
 
         const html = katex.renderToString(tex, {
           throwOnError: false,

@@ -4,8 +4,44 @@ import {
   looksLikeEquation,
   previewText,
   splitBlocks,
+  stripMarkdown,
   stripStrayJson,
 } from "./rich-text";
+
+describe("stripMarkdown", () => {
+  it("unwraps bold", () => {
+    expect(stripMarkdown("Many quadratics can be **factored** into two")).toBe(
+      "Many quadratics can be factored into two",
+    );
+  });
+
+  it("unwraps the rest of the emphasis markers", () => {
+    expect(stripMarkdown("__really__ and *this* and _that_ and `code`")).toBe(
+      "really and this and that and code",
+    );
+  });
+
+  it("drops heading hashes", () => {
+    expect(stripMarkdown("## Step one")).toBe("Step one");
+  });
+
+  it("leaves multiplication stars alone", () => {
+    expect(stripMarkdown("Work out 2 * 3 * 4 first.")).toBe(
+      "Work out 2 * 3 * 4 first.",
+    );
+  });
+
+  it("leaves snake case alone", () => {
+    expect(stripMarkdown("the cost_per_item column")).toBe(
+      "the cost_per_item column",
+    );
+  });
+
+  it("leaves plain prose untouched", () => {
+    const said = "Subtract 5 from both sides. What are you left with?";
+    expect(stripMarkdown(said)).toBe(said);
+  });
+});
 
 describe("looksLikeEquation", () => {
   it.each(["f(x) = 2x", "\\frac{1}{x-3}", "2^3", "\\sqrt{9}", "x_1", "y \\le 4"])(
