@@ -52,7 +52,7 @@ export function SlideView({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 ">
       {body.heading && <h1 className="text-3xl font-bold">{body.heading}</h1>}
       <MathText className="text-lg leading-relaxed text-[#f5f4ef]/90">
         {body.prompt}

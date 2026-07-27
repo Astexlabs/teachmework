@@ -32,6 +32,8 @@ import { Id } from "#/server/convex/_generated/dataModel";
 import { LessonComplete } from "./lesson-complete";
 import { LessonProgressBar } from "./lesson-progress-bar";
 import { LessonVerdictBar } from "./lesson-verdict-bar";
+import { play } from "#/lib/sound";
+
 import { SlideView } from "./slide-view";
 
 type Verdict = {
@@ -63,6 +65,7 @@ export function LessonPlayer({
   const [sessionXp, setSessionXp] = useState(0);
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState<string | null>(null);
   const [companionOpen, setCompanionOpen] = useState(false);
   const [misses, setMisses] = useState<Record<string, number>>({});
@@ -145,13 +148,17 @@ export function LessonPlayer({
   }
 
   const widget = slide.body.kind === "interactive" ? slide.body.widget : null;
+  // a slide they already got right shows what they put, not a blank slate
+  const past = data.pastAnswers.find((a) => a.slideId === slide._id)?.response;
   const res = widget
-    ? (responses[slide._id] ?? emptyResponse(widget))
+    ? (responses[slide._id] ?? past ?? emptyResponse(widget))
     : ({ kind: "choice", selected: [] } as SlideResponse);
 
   const solved = new Set<string>(data.solvedSlideIds);
   const shown = verdict?.slideId === slide._id ? verdict : null;
-  const locked = Boolean(shown?.correct) || solved.has(slide._id);
+  // solved locks the slide, unless they've asked to have another go at it
+  const locked =
+    Boolean(shown?.correct) || (solved.has(slide._id) && !retrying[slide._id]);
   const isLast = index === data.slides.length - 1;
   const slideMisses = misses[slide._id] ?? 0;
   const nudge = nudgeLine(slide.body, slideMisses);
@@ -185,6 +192,7 @@ export function LessonPlayer({
     setShowWhy(false);
     setVerdict(null);
     if (!isLast) {
+      play("swipe");
       setIndex(index + 1);
       void markPlace({ lessonId, index: index + 1 });
       return;
@@ -193,6 +201,7 @@ export function LessonPlayer({
     setBusy(true);
     try {
       await completeLesson({ lessonId });
+      play("finish");
       setFinished(true);
     } catch {
       setErr("couldn't save your progress - try again");
@@ -207,6 +216,7 @@ export function LessonPlayer({
     setErr(null);
     try {
       const out = await submitSlide({ slideId: slide._id, response: res });
+      play(out.correct ? "correct" : "wrong");
       setVerdict({ slideId: slide._id, ...out });
       setSessionXp(sessionXp + out.xp);
       if (!out.correct) {
@@ -229,6 +239,28 @@ export function LessonPlayer({
   return (
     <div className="min-h-screen bg-[#141412] text-[#f5f4ef]">
       <LessonProgressBar
+        onBack={
+          index > 0
+            ? () => {
+                play("back");
+                setVerdict(null);
+                setShowWhy(false);
+                setIndex(index - 1);
+              }
+            : null
+        }
+        // forward only walks back over ground already covered - the Check
+        // button is still the only way past a slide you haven't answered
+        onForward={
+          index < data.slides.length - 1 && solved.has(slide._id)
+            ? () => {
+                play("swipe");
+                setVerdict(null);
+                setShowWhy(false);
+                setIndex(index + 1);
+              }
+            : null
+        }
         onClose={() => setLeaving(true)}
         onRestart={
           data.resumeIndex && data.resumeIndex > 0
@@ -246,13 +278,30 @@ export function LessonPlayer({
         xp={sessionXp}
       />
 
-      <div className="mx-auto w-full max-w-lg px-5 pb-64 pt-10">
+      <div className="mx-auto w-full max-w-3xl px-5 pb-64 pt-10">
         <SlideView
           body={slide.body}
           res={res}
           locked={locked || busy}
           onChange={(next) => setResponses({ ...responses, [slide._id]: next })}
         />
+
+        {/* sits under the answer it undoes - the dimmed widget above already
+            says it's locked, this just gives a way out */}
+        {widget && locked && !shown && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setResponses({ ...responses, [slide._id]: emptyResponse(widget) });
+                setRetrying({ ...retrying, [slide._id]: true });
+              }}
+              className="rounded-full px-4 py-2 text-sm font-semibold text-[#f5f4ef]/40 transition-colors hover:text-[#f5f4ef]/80"
+            >
+              Try again
+            </button>
+          </div>
+        )}
         {err && <p className="mt-6 text-sm text-red-400">{err}</p>}
       </div>
 
