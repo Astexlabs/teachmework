@@ -324,6 +324,9 @@ export const lesson = query({
         }),
       ),
       solvedSlideIds: v.array(v.id("learningSlides")),
+      pastAnswers: v.array(
+        v.object({ slideId: v.id("learningSlides"), response: slideResponse }),
+      ),
       nextLessonId: v.union(v.id("learningLessons"), v.null()),
       resumeIndex: v.union(v.number(), v.null()),
     }),
@@ -383,6 +386,13 @@ export const lesson = query({
       solvedSlideIds: [
         ...new Set(attempts.filter((a) => a.correct).map((a) => a.slideId)),
       ],
+      // what they actually put down, so a solved slide can show it back rather
+      // than sitting there empty and dead
+      pastAnswers: attempts.flatMap((a) =>
+        a.correct && a.response
+          ? [{ slideId: a.slideId, response: a.response }]
+          : [],
+      ),
       nextLessonId,
       resumeIndex: place?.index ?? null,
     };
@@ -430,6 +440,7 @@ export const submitSlide = mutation({
       correct,
       xpAwarded: xp,
       at: Date.now(),
+      response,
     });
 
     // If the companion had a go at this slide, the very next attempt is the
