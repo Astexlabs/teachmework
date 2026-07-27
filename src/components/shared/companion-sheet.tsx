@@ -299,7 +299,12 @@ export function CompanionSheet({
 
         {/* the keypad is fixed to the bottom of the viewport, so the composer
             has to clear its height or it sits underneath it */}
-        <div className={cn("flex shrink-0 flex-col gap-3 pt-2", mathOpen && "pb-64")}>
+        <div
+          className={cn(
+            "flex shrink-0 flex-col gap-3 pt-2",
+            mathOpen && "pb-64",
+          )}
+        >
           {live && res ? (
             <>
               {live.figure?.kind === "plot" && (
@@ -360,7 +365,6 @@ export function CompanionSheet({
                   value={latex}
                   onChange={setLatex}
                   onSubmit={insertMath}
-
                 >
                   {/* same two slots as the text composer: one to switch back,
                       one to commit - so nothing shifts as they swap */}
@@ -392,9 +396,6 @@ export function CompanionSheet({
                 </MathField>
               ) : (
                 <InputGroup
-                  // the padding around the field is a big part of the tap
-                  // target on a phone, so send those taps into the field
-                  // instead of letting them land on nothing
                   onPointerDown={(e) => {
                     if ((e.target as HTMLElement).closest("button")) return;
                     box.current?.focus();

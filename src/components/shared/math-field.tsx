@@ -110,7 +110,7 @@ export function MathField({
     <div className="flex flex-col gap-2">
       {/* the same shell the text composer uses, so swapping between them doesn't
           move anything on screen */}
-      <InputGroup className="mx-auto max-w-sm">
+      <InputGroup className="mx-auto max-w-md min-h-[54px]">
         <div
           ref={host}
           data-slot="input-group-control"
@@ -125,8 +125,6 @@ export function MathField({
         </InputGroupAddon>
       </InputGroup>
 
-      {/* fixed, so the keypad overlays the sheet instead of growing it, and
-          mathlive gets a positioned box with a real height to draw into */}
       <div
         ref={keypad}
         className="fixed inset-x-0 bottom-0 z-[70] h-64"
