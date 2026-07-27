@@ -1,7 +1,55 @@
-const ProfilePage = () => {
-  return (
-    <div className="w-full min-h-screen flex justify-center p-6">Profile </div>
-  );
-};
+import { SignOutButton } from "@clerk/nextjs";
+import { currentUser } from "@clerk/nextjs/server";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import Image from "next/image";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
-export default ProfilePage;
+export default async function ProfilePage() {
+  const user = await currentUser();
+  if (!user) redirect("/sign-in");
+
+  const name =
+    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+    user.username ||
+    "Learner";
+  const email = user.primaryEmailAddress?.emailAddress ?? null;
+
+  return (
+    <div className="mx-auto w-full max-w-lg px-5 py-8">
+      <div className="flex flex-col items-center text-center">
+        {user.imageUrl && (
+          <Image
+            src={user.imageUrl}
+            alt=""
+            width={88}
+            height={88}
+            className="size-22 rounded-full"
+          />
+        )}
+        <h1 className="mt-4 text-xl font-bold">{name}</h1>
+        {email && <p className="mt-1 text-sm text-[#f5f4ef]/50">{email}</p>}
+      </div>
+
+      {/* everything editable lives on clerk's own screen - a second copy here
+          would just be two places to fix */}
+      <Link
+        href="/myaccount"
+        className="mt-8 flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-4 transition-colors hover:bg-white/10"
+      >
+        <span className="flex-1 font-medium">Manage your account</span>
+        <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={2.4} />
+      </Link>
+
+      <SignOutButton redirectUrl="/sign-in">
+        <button
+          type="button"
+          className="mt-3 w-full rounded-2xl px-4 py-4 text-left font-medium text-red-400 transition-colors hover:bg-white/5"
+        >
+          Sign out
+        </button>
+      </SignOutButton>
+    </div>
+  );
+}
