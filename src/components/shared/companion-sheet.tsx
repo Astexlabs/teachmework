@@ -29,6 +29,12 @@ import {
   InputGroupTextarea,
 } from "#/components/ui/input-group";
 import {
+  Popover,
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverContent,
+} from "#/components/ui/popover";
+import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
@@ -360,48 +366,56 @@ export function CompanionSheet({
               }}
               className="mx-auto w-full"
             >
-              {mathOpen ? (
-                <MathField
-                  value={latex}
-                  onChange={setLatex}
-                  onSubmit={insertMath}
+              {/* the composer never goes away - the maths field floats over
+                  it, so you can still see what you're adding to */}
+              <Popover open={mathOpen} onOpenChange={setMathOpen}>
+                <PopoverContent
+                  side="top"
+                  align="center"
+                  sideOffset={12}
+                  className="w-[min(26rem,94vw)] gap-2 p-2"
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                  onCloseAutoFocus={(e) => e.preventDefault()}
+                  onInteractOutside={(e) => e.preventDefault()}
                 >
-                  {/* same two slots as the text composer: one to switch back,
-                      one to commit - so nothing shifts as they swap */}
-                  <InputGroupButton
+                  <MathField value={latex} onChange={setLatex} onSubmit={insertMath}>
+                    <InputGroupButton
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        setMathOpen(false);
+                        setLatex("");
+                      }}
+                      size="icon-sm"
+                      aria-label="Close maths"
+                      className="size-10 rounded-full"
+                    >
+                      <HugeiconsIcon icon={Cancel01Icon} />
+                    </InputGroupButton>
+                    <InputGroupButton
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        insertMath();
+                      }}
+                      variant="default"
+                      size="icon-sm"
+                      disabled={!latex.trim()}
+                      aria-label="Add to message"
+                      className="size-10 rounded-full"
+                    >
+                      <HugeiconsIcon icon={Tick02Icon} />
+                    </InputGroupButton>
+                  </MathField>
+                  <PopoverArrow className="size-2.5" />
+                </PopoverContent>
+
+                <PopoverAnchor asChild>
+                  <InputGroup
                     onPointerDown={(e) => {
-                      e.preventDefault();
-                      setMathOpen(false);
-                      setLatex("");
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      box.current?.focus();
                     }}
-                    size="icon-sm"
-                    aria-label="Back to typing"
-                    className="size-10 rounded-full"
+                    className="mx-auto max-w-md"
                   >
-                    <HugeiconsIcon icon={Cancel01Icon} />
-                  </InputGroupButton>
-                  <InputGroupButton
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      insertMath();
-                    }}
-                    variant="default"
-                    size="icon-sm"
-                    disabled={!latex.trim()}
-                    aria-label="Add to message"
-                    className="size-10 rounded-full"
-                  >
-                    <HugeiconsIcon icon={Tick02Icon} />
-                  </InputGroupButton>
-                </MathField>
-              ) : (
-                <InputGroup
-                  onPointerDown={(e) => {
-                    if ((e.target as HTMLElement).closest("button")) return;
-                    box.current?.focus();
-                  }}
-                  className="mx-auto max-w-sm"
-                >
                   <InputGroupTextarea
                     ref={box}
                     value={draft}
@@ -444,8 +458,9 @@ export function CompanionSheet({
                       <HugeiconsIcon icon={ArrowUp01Icon} />
                     </InputGroupButton>
                   </InputGroupAddon>
-                </InputGroup>
-              )}
+                  </InputGroup>
+                </PopoverAnchor>
+              </Popover>
             </form>
           )}
         </div>

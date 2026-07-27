@@ -125,10 +125,9 @@ export function MathField({
         </InputGroupAddon>
       </InputGroup>
 
-      <div
-        ref={keypad}
-        className="fixed inset-x-0 bottom-0 z-[70] h-64"
-      />
+      {/* inside the popover now, so it needs its own height rather than being
+          pinned to the viewport */}
+      <div ref={keypad} className="relative h-64 w-full overflow-hidden" />
     </div>
   );
 }
