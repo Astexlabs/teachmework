@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FunctionPlot } from "#/components/shared/function-plot";
 import { MathBlock } from "#/components/shared/math-block";
+import { MathKeyRow } from "#/components/shared/math-key-row";
 import { MathText } from "#/components/shared/math-text";
 import { WidgetView } from "#/components/shared/widget-view";
 import { Bubble, BubbleContent } from "#/components/ui/bubble";
@@ -31,7 +32,8 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import { splitBlocks } from "#/lib/lessons/rich-text";
+import { applyKey, hasMath } from "#/lib/lessons/math-input";
+import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
   isAnswered,
@@ -76,6 +78,7 @@ export function CompanionSheet({
 
   const box = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
+  const [keysOpen, setKeysOpen] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [res, setRes] = useState<SlideResponse | null>(null);
   const [typing, setTyping] = useState(false);
@@ -130,6 +133,25 @@ export function CompanionSheet({
     void send(seed);
   }, [open, seed, send]);
 
+  // keys write latex at the caret and put it back where it's useful, so the
+  // next tap carries on inside the fraction rather than after it
+  const pressKey = (tpl: string) => {
+    const field = box.current;
+    if (!field) return;
+
+    const { value, caret } = applyKey(
+      draft,
+      field.selectionStart ?? draft.length,
+      field.selectionEnd ?? draft.length,
+      tpl,
+    );
+    setDraft(value);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(caret, caret);
+    });
+  };
+
   const answer = async () => {
     if (!res || typing) return;
     setTyping(true);
@@ -168,7 +190,7 @@ export function CompanionSheet({
           defaultScrollPosition="last-anchor"
           scrollPreviousItemPeek={48}
         >
-          <MessageScroller className="min-h-0 flex-1">
+          <MessageScroller className="min-h-0 flex-1 px-2">
             <MessageScrollerViewport>
               {/* spacing lives on the rows, not as a container gap, so a run
                   from one speaker reads as one block and the change of speaker
@@ -191,7 +213,7 @@ export function CompanionSheet({
                     >
                       <div
                         className={cn(
-                          "flex min-w-0 max-w-md flex-col gap-1",
+                          "flex min-w-0 max-w-md flex-col gap-0.5",
                           mine && "ml-auto items-end",
                         )}
                       >
@@ -203,7 +225,7 @@ export function CompanionSheet({
                               key={j}
                               variant="tinted"
                               align="end"
-                              className="rounded-3xl"
+                              className="rounded-3xl text-base font-semibold"
                             >
                               <BubbleContent>
                                 <MathText>{block.text}</MathText>
@@ -212,7 +234,7 @@ export function CompanionSheet({
                           ) : (
                             <MathText
                               key={j}
-                              className="block text-xl text-muted-foreground"
+                              className="block text-lg text-muted-foreground"
                             >
                               {block.text}
                             </MathText>
@@ -228,7 +250,9 @@ export function CompanionSheet({
                     messageId="typing"
                     className={runGap("them", lines.at(-1)?.from)}
                   >
-                    <p className="text-xl text-muted-foreground/60">thinking…</p>
+                    <p className="text-xl text-muted-foreground/60">
+                      thinking…
+                    </p>
                   </MessageScrollerItem>
                 )}
 
@@ -313,7 +337,18 @@ export function CompanionSheet({
                 e.preventDefault();
                 void send(draft);
               }}
+              className="mx-auto w-full max-w-sm"
             >
+              {keysOpen && <MathKeyRow onKey={pressKey} />}
+
+              {/* what they've written, typeset - latex is unreadable until it's
+                  rendered, and they're checking they typed the right thing */}
+              {hasMath(draft) && (
+                <div className="px-3 pb-1 text-lg text-muted-foreground">
+                  <MathText>{previewText(draft)}</MathText>
+                </div>
+              )}
+
               <InputGroup
                 // the padding around the field is a big part of the tap target
                 // on a phone, so send those taps into the field instead of
@@ -322,6 +357,7 @@ export function CompanionSheet({
                   if ((e.target as HTMLElement).closest("button")) return;
                   box.current?.focus();
                 }}
+                className="max-w-sm mx-auto"
               >
                 <InputGroupTextarea
                   ref={box}
@@ -340,6 +376,21 @@ export function CompanionSheet({
                   className="max-h-32 min-h-11 py-2.5"
                 />
                 <InputGroupAddon align="inline-end" className="self-end pb-1.5">
+                  <InputGroupButton
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      setKeysOpen(!keysOpen);
+                    }}
+                    size="icon-sm"
+                    aria-label="Maths keys"
+                    aria-pressed={keysOpen}
+                    className={cn(
+                      "size-10 rounded-full text-base",
+                      keysOpen && "bg-white/15",
+                    )}
+                  >
+                    √x
+                  </InputGroupButton>
                   <InputGroupButton
                     type="submit"
                     variant="default"
