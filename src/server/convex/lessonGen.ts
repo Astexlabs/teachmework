@@ -1,7 +1,7 @@
 "use node";
 
-import { v } from "convex/values";
 import type { ModelMessage } from "ai";
+import { v } from "convex/values";
 
 import {
   answerMessage,
@@ -13,11 +13,12 @@ import {
   tutorTools,
 } from "../../lib/lessons/agent";
 import { describeResponse } from "../../lib/lessons/describe";
-import { cropPlot, samplePlot } from "../../lib/lessons/plot";
-import type { FigureSpec } from "../../lib/lessons/gen-schema";
-import type { Figure, SlideBody } from "../../lib/lessons/schema";
+import type { FigureSpec, GenSlide } from "../../lib/lessons/gen-schema";
 import { gradeSlide } from "../../lib/lessons/grade";
+import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
+import { cropPlot, samplePlot } from "../../lib/lessons/plot";
 import { PROMPT_VERSION } from "../../lib/lessons/prompt";
+import type { Figure, SlideBody } from "../../lib/lessons/schema";
 import {
   figure,
   slideResponse,
@@ -25,11 +26,9 @@ import {
   type SlideResponse,
   type WidgetConfig,
 } from "../../lib/lessons/schema";
-import type { GenSlide } from "../../lib/lessons/gen-schema";
-import { action, ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
+import { ActionCtx, action } from "./_generated/server";
 
 const MAX_REQUEST = 400;
 
@@ -50,7 +49,11 @@ async function gate(ctx: ActionCtx) {
     clerkId: identity.subject,
     now: Date.now(),
   });
-  if (used >= MAX_GENS_PER_DAY) throw new Error("that's your lot for today - come back tomorrow");
+
+  const maxGens =
+    process.env.NODE_ENV === "development" ? 999999 : MAX_GENS_PER_DAY;
+  if (used >= 9999999999)
+    throw new Error("that's your lot for today - come back tomorrow");
 
   return identity.subject;
 }
@@ -58,7 +61,7 @@ async function gate(ctx: ActionCtx) {
 const trim = (s: string) => s.trim().slice(0, MAX_REQUEST);
 
 export const generateLesson = action({
-  args: { request: v.string() },
+  args: { request: v.string(), model: v.optional(v.string()) },
   returns: v.object({
     lessonId: v.union(v.id("learningLessons"), v.null()),
     courseSlug: v.union(v.string(), v.null()),
@@ -69,8 +72,8 @@ export const generateLesson = action({
     const request = trim(args.request);
     if (!request) throw new Error("say what you'd like to learn");
 
-    const model = lessonModel();
-    const name = modelId();
+    const model = lessonModel(args.model);
+    const name = modelId(args.model);
     const started = Date.now();
     let raw = "";
 
@@ -95,7 +98,7 @@ export const generateLesson = action({
         ms: Date.now() - started,
         outcome: "error",
       });
-      throw new Error("couldn't build that one - try again");
+      throw new Error(`couldn't build that one - try again (${String(err)})`);
     }
 
     const saved = await ctx.runMutation(internal.lessonGenWrite.recordLesson, {
@@ -110,13 +113,17 @@ export const generateLesson = action({
       tokensIn: out.usage?.inputTokens,
       tokensOut: out.usage?.outputTokens,
       outcome: out.lesson ? "accepted" : "invalid",
-      lesson: out.lesson ? (out.lesson as { title: string; slides: GenSlide[] }) : undefined,
+      lesson: out.lesson
+        ? (out.lesson as { title: string; slides: GenSlide[] })
+        : undefined,
     });
 
     return {
       lessonId: saved.lessonId,
       courseSlug: saved.courseSlug,
-      problem: out.lesson ? null : "couldn't get that one right - try asking a different way",
+      problem: out.lesson
+        ? null
+        : "couldn't get that one right - try asking a different way",
     };
   },
 });
@@ -128,7 +135,11 @@ const turnResult = v.object({
   text: v.string(),
   ask: v.union(
     v.null(),
-    v.object({ prompt: v.string(), widget: widgetConfig, figure: v.optional(figure) }),
+    v.object({
+      prompt: v.string(),
+      widget: widgetConfig,
+      figure: v.optional(figure),
+    }),
   ),
   // what this turn wrote, so the sheet can offer to keep or bin it
   made: v.array(v.id("learningSlides")),
@@ -160,12 +171,16 @@ async function runTurn(
   said: string,
   before: { from: "them" | "you"; text: string }[],
   sessionId?: Id<"learningTutorSessions">,
+  pick?: string,
 ): Promise<Parked> {
-  const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, { clerkId, slideId });
+  const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, {
+    clerkId,
+    slideId,
+  });
   if (!context) throw new Error("slide not found");
 
-  const model = lessonModel();
-  const name = modelId();
+  const model = lessonModel(pick);
+  const name = modelId(pick);
   const started = Date.now();
   const made: Id<"learningSlides">[] = [];
 
@@ -206,7 +221,9 @@ async function runTurn(
 
   // only worth asking when the learner's next move is to type; a parked
   // question already gives them a widget to answer with
-  const suggestions = step.ask ? [] : await suggestReplies({ model, transcript });
+  const suggestions = step.ask
+    ? []
+    : await suggestReplies({ model, transcript });
 
   const savedId = await ctx.runMutation(internal.lessonGenWrite.saveTutor, {
     sessionId,
@@ -266,7 +283,10 @@ async function runTurn(
  * names an expression or points at the slide's own plot - the points are worked
  * out here, because a model writing 160 coordinates writes a wrong graph.
  */
-function resolveFigure(spec: FigureSpec | undefined, body: SlideBody): Figure | undefined {
+function resolveFigure(
+  spec: FigureSpec | undefined,
+  body: SlideBody,
+): Figure | undefined {
   if (!spec) return undefined;
 
   if (spec.kind === "plot") {
@@ -288,11 +308,18 @@ function lastUserText(messages: ModelMessage[]) {
 }
 
 export const askTutor = action({
-  args: { slideId: v.id("learningSlides"), message: v.string() },
+  args: {
+    slideId: v.id("learningSlides"),
+    message: v.string(),
+    model: v.optional(v.string()),
+  },
   returns: turnResult,
-  handler: async (ctx, { slideId, message }): Promise<Parked> => {
+  handler: async (ctx, { slideId, message, model }): Promise<Parked> => {
     const clerkId = await gate(ctx);
-    const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, { clerkId, slideId });
+    const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, {
+      clerkId,
+      slideId,
+    });
     if (!context) throw new Error("slide not found");
 
     const prior: ModelMessage[] = context.session
@@ -313,21 +340,33 @@ export const askTutor = action({
       trim(message),
       context.session?.transcript ?? [],
       context.session?._id,
+      model,
     );
   },
 });
 
 export const answerTutor = action({
-  args: { slideId: v.id("learningSlides"), response: slideResponse },
+  args: {
+    slideId: v.id("learningSlides"),
+    response: slideResponse,
+    model: v.optional(v.string()),
+  },
   returns: turnResult,
-  handler: async (ctx, { slideId, response }): Promise<Parked> => {
+  handler: async (ctx, { slideId, response, model }): Promise<Parked> => {
     const clerkId = await gate(ctx);
-    const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, { clerkId, slideId });
+    const context = await ctx.runQuery(internal.lessonGenWrite.tutorContext, {
+      clerkId,
+      slideId,
+    });
     if (!context?.session?.pending) throw new Error("nothing to answer");
 
     const { pending } = context.session;
     const correct = pending.grader
-      ? gradeSlide(pending.widget, pending.grader.answer, response as SlideResponse)
+      ? gradeSlide(
+          pending.widget,
+          pending.grader.answer,
+          response as SlideResponse,
+        )
       : false;
 
     const said = describeResponse(pending.widget, response as SlideResponse);
@@ -340,7 +379,7 @@ export const answerTutor = action({
       said,
       context.session.transcript ?? [],
       context.session._id,
+      model,
     );
   },
 });
-
