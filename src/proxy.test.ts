@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { appRewrite, blogRewrite, dashboardRedirect } from "./proxy";
+import { appRewrite, blogRewrite, dashboardRedirect, needsAuth } from "./proxy";
 
 function req(url: string, host: string) {
   return new NextRequest(url, { headers: { host } });
@@ -408,5 +408,36 @@ describe("dashboardRedirect", () => {
       new NextRequest("https://example.com/dashboard"),
     );
     expect(res).toBeNull();
+  });
+});
+
+describe("needsAuth", () => {
+  it("gates the app subdomain", () => {
+    expect(needsAuth(req("https://app.example.com/tests", "app.example.com"))).toBe(true);
+  });
+
+  it("gates the app subdomain root", () => {
+    expect(needsAuth(req("https://app.example.com/", "app.example.com"))).toBe(true);
+  });
+
+  it("leaves the marketing site open", () => {
+    expect(needsAuth(req("https://example.com/pricing", "example.com"))).toBe(false);
+  });
+
+  it("leaves the blog open", () => {
+    expect(needsAuth(req("https://blog.example.com/post", "blog.example.com"))).toBe(false);
+  });
+
+  it("skips api routes so convex and webhooks answer for themselves", () => {
+    expect(needsAuth(req("https://app.example.com/api/hook", "app.example.com"))).toBe(false);
+    expect(needsAuth(req("https://app.example.com/trpc/x", "app.example.com"))).toBe(false);
+  });
+
+  it("lets app.www bounce to the clean host before asking anyone to sign in", () => {
+    expect(needsAuth(req("https://app.www.example.com/tests", "app.www.example.com"))).toBe(false);
+  });
+
+  it("gates app.localhost in dev", () => {
+    expect(needsAuth(req("http://app.localhost:3000/", "app.localhost:3000"))).toBe(true);
   });
 });

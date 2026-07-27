@@ -75,9 +75,24 @@ export function dashboardRedirect(request: NextRequest) {
   return NextResponse.redirect(url, 308);
 }
 
-export const proxy = clerkMiddleware((auth, request) => {
+// The app subdomain is the signed-in surface, so the gate lives here and
+// nothing downstream has to ask again. Sending people through Clerk's hosted
+// sign-in also runs its handshake on app.<domain> itself - a modal on the
+// marketing site only ever establishes the session on that host, which is why
+// arriving at the app subdomain afterwards can look signed out.
+export function needsAuth(request: NextRequest) {
+  if (subdomainOf(request) !== "app") return false;
+  if (hostHeader(request).startsWith("app.www.")) return false;
+
+  const { pathname } = request.nextUrl;
+  return !pathname.startsWith("/api") && !pathname.startsWith("/trpc");
+}
+
+export const proxy = clerkMiddleware(async (auth, request) => {
   const blog = blogRewrite(request);
   if (blog) return blog;
+
+  if (needsAuth(request)) await auth.protect();
 
   const app = appRewrite(request);
   if (app) return app;
