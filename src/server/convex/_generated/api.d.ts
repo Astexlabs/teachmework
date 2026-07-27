@@ -12,6 +12,8 @@ import type * as comments from "../comments.js";
 import type * as courses from "../courses.js";
 import type * as learnerProfiles from "../learnerProfiles.js";
 import type * as learning from "../learning.js";
+import type * as lessonGen from "../lessonGen.js";
+import type * as lessonGenWrite from "../lessonGenWrite.js";
 import type * as lessons from "../lessons.js";
 import type * as progress from "../progress.js";
 import type * as pushSubscriptions from "../pushSubscriptions.js";
@@ -30,6 +32,8 @@ declare const fullApi: ApiFromModules<{
   courses: typeof courses;
   learnerProfiles: typeof learnerProfiles;
   learning: typeof learning;
+  lessonGen: typeof lessonGen;
+  lessonGenWrite: typeof lessonGenWrite;
   lessons: typeof lessons;
   progress: typeof progress;
   pushSubscriptions: typeof pushSubscriptions;

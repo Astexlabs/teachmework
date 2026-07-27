@@ -6,6 +6,33 @@ const W = 400;
 const H = 320;
 const PAD = 6;
 
+/**
+ * Lifts the pen across gaps and asymptotes. One continuous path would draw a
+ * vertical stripe through something like 1/(x-3), where the curve jumps sides.
+ */
+function pathFor(
+  points: { x: number; y: number }[],
+  span: number,
+  sx: (n: number) => number,
+  sy: (n: number) => number,
+) {
+  let d = "";
+  let lift = true;
+
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+      lift = true;
+      continue;
+    }
+    const prev = points[i - 1];
+    const jumped = prev && Math.abs(p.y - prev.y) > span;
+    d += `${lift || jumped ? "M" : "L"}${sx(p.x).toFixed(2)} ${sy(p.y).toFixed(2)} `;
+    lift = false;
+  }
+  return d.trim();
+}
+
 export function FunctionPlot({ plot }: { plot: Extract<Figure, { kind: "plot" }> }) {
   const { points, xMin, xMax, yMin, yMax, xStep, yStep } = plot;
 
@@ -22,9 +49,7 @@ export function FunctionPlot({ plot }: { plot: Extract<Figure, { kind: "plot" }>
   const xTicks = ticksFrom(xMin, xMax, xStep);
   const yTicks = ticksFrom(yMin, yMax, yStep);
 
-  const d = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(2)} ${sy(p.y).toFixed(2)}`)
-    .join(" ");
+  const d = pathFor(points, yMax - yMin, sx, sy);
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[360px]" role="img">

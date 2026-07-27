@@ -90,18 +90,18 @@ export function DashboardHeader({
           <HugeiconsIcon icon={CrownIcon} size={14} />
           Go Premium
         </Link>
-        <div className="flex items-center gap-1 rounded-full border-2 border-white/15 px-3 py-1.5 text-2xl h-12">
+        <div className="flex items-center gap-1 rounded-full border-2 border-white/15 px-3 py-1.5 text-xl h-11">
           <HugeiconsIcon
             icon={FireIcon}
-            size={22}
+            size={20}
             className="text-orange-400"
           />
           {stats?.streak ?? 0}
         </div>
-        <div className="flex items-center gap-1 rounded-full border-2 border-white/15 px-3 py-1.5 text-2xl h-12">
+        <div className="flex items-center gap-1 rounded-full border-2 border-white/15 px-3 py-1.5 text-xl h-11">
           <HugeiconsIcon
             icon={FlashIcon}
-            size={22}
+            size={20}
             className="text-[#a3e635]"
           />
           {stats?.xp ?? 0}

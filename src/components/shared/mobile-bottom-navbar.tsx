@@ -68,7 +68,7 @@ const MobileBottomNavbar = () => {
         />
       )}
 
-      <div className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit min-w-sm md:hidden">
+      <div className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit min-w-xs md:hidden">
         <div
           className={cn(
             "w-full overflow-hidden border border-muted/80 bg-muted/30 backdrop-blur-3xl rounded-[3em] transition-[border-radius] duration-300 ease-[cubic-bezier(0.65,0,0.35,1)]",
@@ -194,3 +194,5 @@ const MobileBottomNavbar = () => {
 };
 
 export default MobileBottomNavbar;
+
+

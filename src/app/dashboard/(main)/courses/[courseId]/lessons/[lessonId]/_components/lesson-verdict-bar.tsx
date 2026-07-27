@@ -8,6 +8,7 @@ export function LessonVerdictBar({
   explanation,
   showWhy,
   onWhy,
+  onAsk,
   onNext,
   nextLabel,
   busy,
@@ -17,6 +18,7 @@ export function LessonVerdictBar({
   explanation: string | null;
   showWhy: boolean;
   onWhy: () => void;
+  onAsk: () => void;
   onNext: () => void;
   nextLabel: string;
   busy: boolean;
@@ -42,14 +44,27 @@ export function LessonVerdictBar({
             )}
           </div>
 
-          {explanation && !showWhy && (
+          {/* a miss goes to Lyra, who has to draw it out of them; a correct
+              answer just reveals the note that was already written */}
+          {!correct ? (
             <button
               type="button"
-              onClick={onWhy}
+              onClick={onAsk}
               className="shrink-0 rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/15"
             >
               Why?
             </button>
+          ) : (
+            explanation &&
+            !showWhy && (
+              <button
+                type="button"
+                onClick={onWhy}
+                className="shrink-0 rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/15"
+              >
+                Why?
+              </button>
+            )
           )}
         </div>
 

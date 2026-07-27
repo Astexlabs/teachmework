@@ -1,4 +1,3 @@
-import { SignInButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import Image from "next/image";
@@ -79,22 +78,18 @@ const LandingNav = async () => {
           </Link>
         ) : (
           <>
-            <SignInButton mode="modal">
-              <button
-                type="button"
-                className="hidden rounded-full border border-white/20 px-4 py-2 text-sm transition-colors hover:bg-white/5 sm:block"
-              >
-                Log in
-              </button>
-            </SignInButton>
-            <SignInButton mode="modal">
-              <button
-                type="button"
-                className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
-              >
-                Start learning
-              </button>
-            </SignInButton>
+            <Link
+              href={dashboardHref}
+              className="hidden rounded-full border border-white/20 px-4 py-2 text-sm transition-colors hover:bg-white/5 sm:block"
+            >
+              Log in
+            </Link>
+            <Link
+              href={dashboardHref}
+              className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85"
+            >
+              Start learning
+            </Link>
           </>
         )}
 

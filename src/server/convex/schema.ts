@@ -1,7 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { grader, slideBody } from "../../lib/lessons/schema";
+import { figure, grader, slideBody, widgetConfig } from "../../lib/lessons/schema";
 
 export default defineSchema({
   learnerProfiles: defineTable({
@@ -112,8 +112,13 @@ export default defineSchema({
     tint: v.string(),
     icon: v.string(),
     order: v.number(),
+    // the side-quest path exists only to give generated courses a parent; it
+    // never shows up in the catalog
+    hidden: v.optional(v.boolean()),
   }).index("by_order", ["order"]),
 
+  // forClerkId marks a course as one learner's own generated side quests. The
+  // catalog queries drop these, so they never leak between learners.
   learningCourses: defineTable({
     pathId: v.id("learningPaths"),
     title: v.string(),
@@ -121,9 +126,11 @@ export default defineSchema({
     description: v.optional(v.string()),
     isNew: v.optional(v.boolean()),
     order: v.number(),
+    forClerkId: v.optional(v.string()),
   })
     .index("by_path", ["pathId", "order"])
-    .index("by_slug", ["slug"]),
+    .index("by_slug", ["slug"])
+    .index("by_for_clerk", ["forClerkId"]),
 
   // A milestone within a course (e.g. "Level 1: Visualize Fractions") - groups
   // an ordered run of lessons for the level-path UI on the course page.
@@ -151,10 +158,21 @@ export default defineSchema({
     .index("by_clerk", ["clerkId"])
     .index("by_clerk_lesson", ["clerkId", "lessonId"]),
 
+  // Where someone got to in a lesson they haven't finished, so closing it and
+  // coming back doesn't drop them at the start again.
+  learningPlace: defineTable({
+    clerkId: v.string(),
+    lessonId: v.id("learningLessons"),
+    index: v.number(),
+    updatedAt: v.number(),
+  }).index("by_clerk_lesson", ["clerkId", "lessonId"]),
+
   // One step of a lesson. `body` is what the client renders; `grader` holds the
   // answer key and is stripped by publicSlide() before any query returns it.
-  // `source`/`forClerkId` are the seam for agent-generated side-quest slides -
-  // the lesson query only ever reads "curated".
+  // `source`/`forClerkId` scope agent-generated slides to one learner - the
+  // curated read path filters on source so nobody else ever sees them.
+  // `order` is fractional on generated slides so they splice in between curated
+  // ones without renumbering anything.
   learningSlides: defineTable({
     lessonId: v.id("learningLessons"),
     order: v.number(),
@@ -162,9 +180,91 @@ export default defineSchema({
     grader: v.optional(grader),
     source: v.union(v.literal("curated"), v.literal("generated")),
     forClerkId: v.optional(v.string()),
+    variantOf: v.optional(v.id("learningSlides")),
+    // unset means the learner hasn't kept it, so it dies with the session
+    keptAt: v.optional(v.number()),
+    genId: v.optional(v.id("learningGenerations")),
   })
     .index("by_lesson", ["lessonId", "order"])
-    .index("by_lesson_source", ["lessonId", "source", "order"]),
+    .index("by_lesson_source", ["lessonId", "source", "order"])
+    .index("by_lesson_for_clerk", ["lessonId", "forClerkId", "order"]),
+
+  // One companion conversation, parked between turns. `messages` is opaque json
+  // because it's the ai sdk's message shape, not ours - keeping it a string
+  // means their format can move without a convex migration.
+  learningTutorSessions: defineTable({
+    clerkId: v.string(),
+    lessonId: v.id("learningLessons"),
+    slideId: v.id("learningSlides"),
+    status: v.union(
+      v.literal("open"),
+      v.literal("resolved"),
+      v.literal("abandoned"),
+    ),
+    messages: v.string(),
+    // What the learner sees, kept apart from `messages` so closing the sheet or
+    // reloading the page doesn't lose the conversation. `messages` is the
+    // model's view (tool calls and all) and isn't renderable.
+    transcript: v.optional(
+      v.array(
+        v.object({
+          from: v.union(v.literal("them"), v.literal("you")),
+          text: v.string(),
+        }),
+      ),
+    ),
+    // tappable replies the companion thinks fit what it just said
+    suggestions: v.optional(v.array(v.string())),
+    // set while the agent is waiting on an answer from the learner. `grader`
+    // is the answer key for the question it asked, so it gets stripped on the
+    // way out exactly like publicSlide() does for slides.
+    pending: v.optional(
+      v.object({
+        toolCallId: v.string(),
+        prompt: v.string(),
+        widget: widgetConfig,
+        figure: v.optional(figure),
+        grader: v.optional(grader),
+      }),
+    ),
+    startedAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clerk_slide", ["clerkId", "slideId"])
+    .index("by_clerk_status", ["clerkId", "status"]),
+
+  // Every generation attempt, kept whether or not it worked. This is the
+  // training record - `verdict` is what the learner did with it and
+  // `solvedAfter` is whether it actually helped, which is the label that counts.
+  learningGenerations: defineTable({
+    kind: v.union(v.literal("lesson"), v.literal("adapt")),
+    clerkId: v.string(),
+    request: v.string(),
+    lessonId: v.optional(v.id("learningLessons")),
+    slideId: v.optional(v.id("learningSlides")),
+    model: v.string(),
+    promptVersion: v.string(),
+    raw: v.string(),
+    attempts: v.number(),
+    errors: v.array(v.string()),
+    ms: v.number(),
+    tokensIn: v.optional(v.number()),
+    tokensOut: v.optional(v.number()),
+    outcome: v.union(
+      v.literal("accepted"),
+      v.literal("invalid"),
+      v.literal("refused"),
+      v.literal("error"),
+    ),
+    slideIds: v.array(v.id("learningSlides")),
+    verdict: v.optional(v.union(v.literal("kept"), v.literal("discarded"))),
+    verdictAt: v.optional(v.number()),
+    solvedAfter: v.optional(v.boolean()),
+    at: v.number(),
+  })
+    .index("by_clerk_at", ["clerkId", "at"])
+    .index("by_kind_at", ["kind", "at"])
+    .index("by_slide_at", ["slideId", "at"]),
 
   learningAttempts: defineTable({
     clerkId: v.string(),

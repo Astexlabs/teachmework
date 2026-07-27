@@ -1,0 +1,228 @@
+import { MockLanguageModelV4 } from "ai/test";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  answerMessage,
+  badSlides,
+  buildLesson,
+  lessonModel,
+  tutorStep,
+  tutorTools,
+} from "./agent";
+import type { GenLesson, GenSlide } from "./gen-schema";
+
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 20, text: 20, reasoning: undefined },
+};
+
+const say = (parts: unknown[], finish: "stop" | "tool-calls" = "stop") => ({
+  content: parts as never,
+  finishReason: { unified: finish, raw: undefined } as never,
+  usage: usage as never,
+  warnings: [],
+});
+
+const text = (t: string, finish: "stop" | "tool-calls" = "stop") =>
+  say([{ type: "text", text: t }], finish);
+
+const goodSlide: GenSlide = {
+  body: {
+    kind: "interactive",
+    prompt: "What is $2^3$?",
+    widget: {
+      kind: "choice",
+      multi: false,
+      options: [
+        { id: "a", label: "6" },
+        { id: "b", label: "8" },
+      ],
+    },
+  },
+  grader: { answer: { kind: "choice", correct: ["b"] }, xp: 5 },
+};
+
+// same shape, but the answer names an option that isn't there
+const brokenSlide: GenSlide = {
+  ...goodSlide,
+  grader: { answer: { kind: "choice", correct: ["nope"] }, xp: 5 },
+};
+
+const lesson = (slide: GenSlide): GenLesson => ({
+  title: "Powers",
+  slides: [
+    { body: { kind: "prose", text: "A power is repeated multiplication." } },
+    slide,
+    slide,
+    slide,
+  ],
+});
+
+describe("badSlides", () => {
+  it("says nothing about good slides", () => {
+    expect(badSlides([goodSlide])).toEqual([]);
+  });
+
+  it("points at the slide by position", () => {
+    expect(badSlides([goodSlide, brokenSlide])[0]).toMatch(/^slide 2:/);
+  });
+});
+
+describe("buildLesson", () => {
+  it("returns a lesson the model got right first time", async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => text(JSON.stringify(lesson(goodSlide))),
+    });
+
+    const out = await buildLesson({ model, request: "teach me powers" });
+
+    expect(out.lesson?.title).toBe("Powers");
+    expect(out.attempts).toBe(1);
+    expect(out.errors).toEqual([]);
+  });
+
+  it("hands the problems back and accepts the fixed second attempt", async () => {
+    const replies = [lesson(brokenSlide), lesson(goodSlide)];
+    const seen: string[] = [];
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) => {
+        seen.push(JSON.stringify(prompt));
+        return text(JSON.stringify(replies.shift()));
+      },
+    });
+
+    const out = await buildLesson({ model, request: "teach me powers" });
+
+    expect(out.lesson).not.toBeNull();
+    expect(out.attempts).toBe(2);
+    expect(out.errors.join(" ")).toMatch(/don't exist/);
+    // the retry has to actually carry the complaint, or it's just a reroll
+    expect(seen[1]).toMatch(/That didn't work/);
+  });
+
+  it("gives up after two bad attempts", async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => text(JSON.stringify(lesson(brokenSlide))),
+    });
+
+    const out = await buildLesson({ model, request: "teach me powers" });
+
+    expect(out.lesson).toBeNull();
+    expect(out.attempts).toBe(2);
+    expect(out.errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe("tutorStep", () => {
+  const handlers = () => ({
+    rework: vi.fn(async () => "swapped it"),
+    addSlides: vi.fn(async () => "added them"),
+  });
+
+  it("parks when the agent asks the learner something", async () => {
+    const ask = {
+      prompt: "What is $2 \\times 2$?",
+      widget: {
+        kind: "choice",
+        multi: false,
+        options: [
+          { id: "a", label: "4" },
+          { id: "b", label: "6" },
+        ],
+      },
+      grader: { answer: { kind: "choice", correct: ["a"] }, xp: 2 },
+    };
+    const model = new MockLanguageModelV4({
+      doGenerate: async () =>
+        say(
+          [{ type: "tool-call", toolCallId: "c1", toolName: "askLearner", input: JSON.stringify(ask) }],
+          "tool-calls",
+        ),
+    });
+
+    const out = await tutorStep({ model, messages: [{ role: "user", content: "i'm stuck" }], tools: tutorTools(handlers()) });
+
+    expect(out.ask?.toolCallId).toBe("c1");
+    expect(out.ask?.prompt).toBe("What is $2 \\times 2$?");
+  });
+
+  it("reworks the slide when the agent decides the wording is the problem", async () => {
+    const h = handlers();
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) =>
+        JSON.stringify(prompt).includes("swapped it")
+          ? text("Try that version.")
+          : say(
+              [{ type: "tool-call", toolCallId: "c2", toolName: "reworkSlide", input: JSON.stringify(goodSlide) }],
+              "tool-calls",
+            ),
+    });
+
+    const out = await tutorStep({ model, messages: [{ role: "user", content: "confusing" }], tools: tutorTools(h) });
+
+    expect(h.rework).toHaveBeenCalledOnce();
+    expect(out.ask).toBeUndefined();
+    expect(out.text).toBe("Try that version.");
+  });
+
+  it("refuses a reworked slide that fails validation, without writing it", async () => {
+    const h = handlers();
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) =>
+        JSON.stringify(prompt).includes("Rejected")
+          ? text("Let me think again.")
+          : say(
+              [{ type: "tool-call", toolCallId: "c3", toolName: "reworkSlide", input: JSON.stringify(brokenSlide) }],
+              "tool-calls",
+            ),
+    });
+
+    await tutorStep({ model, messages: [{ role: "user", content: "confusing" }], tools: tutorTools(h) });
+
+    expect(h.rework).not.toHaveBeenCalled();
+  });
+});
+
+describe("answerMessage", () => {
+  it("closes the parked call so the next step can run", () => {
+    const msg = answerMessage("c1", { correct: true, said: "4" });
+    expect(msg.role).toBe("tool");
+    const part = (msg.content as { toolCallId: string; output: unknown }[])[0];
+    expect(part.toolCallId).toBe("c1");
+    expect(part.output).toEqual({ type: "json", value: { correct: true, said: "4" } });
+  });
+});
+
+describe("lessonModel", () => {
+  const env = { ...process.env };
+  afterEach(() => {
+    process.env = { ...env };
+  });
+
+  it("passes a bare id straight through to the gateway", () => {
+    process.env.LESSON_MODEL = "anthropic/claude-sonnet-4.5";
+    delete process.env.LESSON_BASE_URL;
+    expect(lessonModel()).toBe("anthropic/claude-sonnet-4.5");
+  });
+
+  it("builds a provider when a base url is set", () => {
+    process.env.LESSON_MODEL = "deepseek-ai/deepseek-v4-flash";
+    process.env.LESSON_BASE_URL = "https://integrate.api.nvidia.com/v1";
+    process.env.LESSON_API_KEY = "stub";
+    const model = lessonModel();
+    expect(typeof model).toBe("object");
+    expect((model as { modelId: string }).modelId).toBe("deepseek-ai/deepseek-v4-flash");
+  });
+
+  it("says which key is missing rather than failing inside the provider", () => {
+    process.env.LESSON_MODEL = "deepseek-ai/deepseek-v4-flash";
+    process.env.LESSON_BASE_URL = "https://integrate.api.nvidia.com/v1";
+    delete process.env.LESSON_API_KEY;
+    expect(() => lessonModel()).toThrow(/LESSON_API_KEY/);
+  });
+
+  it("complains when no model is configured at all", () => {
+    delete process.env.LESSON_MODEL;
+    expect(() => lessonModel()).toThrow(/LESSON_MODEL/);
+  });
+});

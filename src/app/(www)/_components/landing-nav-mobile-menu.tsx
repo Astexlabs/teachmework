@@ -7,7 +7,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "#/components/ui/sheet";
-import { SignInButton } from "@clerk/nextjs";
 import { Menu01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
@@ -80,22 +79,18 @@ export function LandingNavMobileMenu({
             </Link>
           ) : (
             <>
-              <SignInButton mode="modal">
-                <button
-                  type="button"
-                  className="rounded-full border border-white/20 py-3 text-sm transition-colors hover:bg-white/5"
-                >
-                  Log in
-                </button>
-              </SignInButton>
-              <SignInButton mode="modal">
-                <button
-                  type="button"
-                  className="rounded-full bg-white py-3 text-sm font-medium text-black transition-colors hover:bg-white/85"
-                >
-                  Start learning
-                </button>
-              </SignInButton>
+              <Link
+                href={dashboardHref}
+                className="rounded-full border border-white/20 py-3 text-center text-sm transition-colors hover:bg-white/5"
+              >
+                Log in
+              </Link>
+              <Link
+                href={dashboardHref}
+                className="rounded-full bg-white py-3 text-center text-sm font-medium text-black transition-colors hover:bg-white/85"
+              >
+                Start learning
+              </Link>
             </>
           )}
         </div>
