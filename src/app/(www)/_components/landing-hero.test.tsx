@@ -9,9 +9,6 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: "example.com" }),
 }));
-vi.mock("@clerk/nextjs", () => ({
-  SignInButton: ({ children }: { children: React.ReactNode }) => children,
-}));
 vi.mock("next/font/google", () => ({
   Faculty_Glyphic: () => ({ className: "faculty-glyphic" }),
 }));
@@ -29,13 +26,13 @@ describe("LandingHero", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the sign-in options when signed out", async () => {
+  it("sends signed-out visitors at the app, where the proxy asks them to sign in", async () => {
     authMock.mockResolvedValue({ userId: null });
 
     render(await LandingHero());
 
-    expect(screen.getByText("Continue with Google")).toBeInTheDocument();
-    expect(screen.getByText("Continue with email")).toBeInTheDocument();
+    const cta = screen.getByText("Start learning");
+    expect(cta.closest("a")).toHaveAttribute("href", "//app.example.com");
     expect(screen.queryByText("Proceed to dashboard")).not.toBeInTheDocument();
   });
 
@@ -47,7 +44,7 @@ describe("LandingHero", () => {
     const link = screen.getByText("Proceed to dashboard");
     expect(link).toBeInTheDocument();
     expect(link.closest("a")).toHaveAttribute("href", "//app.example.com");
-    expect(screen.queryByText("Continue with Google")).not.toBeInTheDocument();
+    expect(screen.queryByText("Start learning")).not.toBeInTheDocument();
   });
 
   it("hides the sign-in legal copy once signed in", async () => {
