@@ -273,6 +273,25 @@ export function CompanionSheet({
                     <p className="text-destructive">{err}</p>
                   </MessageScrollerItem>
                 )}
+                {/* things they might say, sitting where their own messages sit
+                    and shaped like them - muted, because they haven't said it
+                    yet */}
+                {!live && !unkept.length && !typing && chips.length > 0 && (
+                  <MessageScrollerItem messageId="chips" className="mt-5">
+                    <div className="ml-auto flex max-w-md flex-col items-end gap-1">
+                      {chips.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => void send(chip)}
+                          className="rounded-3xl bg-white/8 px-3.5 py-2 text-right text-base font-semibold text-muted-foreground active:bg-white/15"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  </MessageScrollerItem>
+                )}
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <MessageScrollerButton className="absolute inset-x-0 bottom-2 mx-auto" />
@@ -280,21 +299,6 @@ export function CompanionSheet({
         </MessageScrollerProvider>
 
         <div className="flex shrink-0 flex-col gap-3 pt-2">
-          {!live && !unkept.length && !typing && chips.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {chips.map((chip) => (
-                <Button
-                  key={chip}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void send(chip)}
-                  className="rounded-full"
-                >
-                  {chip}
-                </Button>
-              ))}
-            </div>
-          )}
 
           {live && res ? (
             <>

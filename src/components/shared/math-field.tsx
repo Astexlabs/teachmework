@@ -61,6 +61,16 @@ export function MathField({
       el.style.setProperty("--caret-color", "currentColor");
       el.style.setProperty("--selection-background-color", "rgba(163,230,53,0.25)");
 
+      // the menu and keyboard toggles live in the shadow root, and we don't want
+      // either: the keypad is always on screen, so a toggle for it is noise
+      el.menuItems = [];
+      const skin = document.createElement("style");
+      skin.textContent = `
+        .ML__virtual-keyboard-toggle, .ML__menu-toggle { display: none !important; }
+        .ML__container { border: none !important; background: transparent !important; min-height: 0; }
+      `;
+      el.shadowRoot?.append(skin);
+
       el.addEventListener("input", () => latest.current.onChange(el.value));
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -75,7 +85,7 @@ export function MathField({
       if (keypad.current) {
         keyboard.container = keypad.current;
         keyboard.layouts = MATH_LAYOUTS;
-        keyboard.visible = true;
+        keyboard.show({ animate: false });
       }
 
       setLoading(false);
@@ -115,7 +125,7 @@ export function MathField({
       {/* mathlive draws its keypad in here rather than pinned to the viewport */}
       <div
         ref={keypad}
-        className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl [--keyboard-background:transparent] [--keyboard-zindex:60]"
+        className="mx-auto min-h-52 w-full max-w-sm overflow-hidden rounded-2xl bg-white/5 [--keyboard-background:transparent] [--keyboard-zindex:1]"
       />
     </div>
   );
