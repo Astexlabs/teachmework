@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUp01Icon,
+  Cancel01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -348,32 +352,39 @@ export function CompanionSheet({
               className="mx-auto w-full"
             >
               {mathOpen ? (
-                <div className="flex flex-col gap-2">
-                  <MathField
-                    value={latex}
-                    onChange={setLatex}
-                    onSubmit={insertMath}
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        setMathOpen(false);
-                        setLatex("");
-                      }}
-                      className="flex-1 rounded-full"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={insertMath}
-                      disabled={!latex.trim()}
-                      className="flex-1 rounded-full"
-                    >
-                      Add to message
-                    </Button>
-                  </div>
-                </div>
+                <MathField
+                  value={latex}
+                  onChange={setLatex}
+                  onSubmit={insertMath}
+                >
+                  {/* same two slots as the text composer: one to switch back,
+                      one to commit - so nothing shifts as they swap */}
+                  <InputGroupButton
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      setMathOpen(false);
+                      setLatex("");
+                    }}
+                    size="icon-sm"
+                    aria-label="Back to typing"
+                    className="size-10 rounded-full"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} />
+                  </InputGroupButton>
+                  <InputGroupButton
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      insertMath();
+                    }}
+                    variant="default"
+                    size="icon-sm"
+                    disabled={!latex.trim()}
+                    aria-label="Add to message"
+                    className="size-10 rounded-full"
+                  >
+                    <HugeiconsIcon icon={Tick02Icon} />
+                  </InputGroupButton>
+                </MathField>
               ) : (
                   <InputGroup
                     // the padding around the field is a big part of the tap

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { InputGroup, InputGroupAddon } from "#/components/ui/input-group";
+
 import { MATH_LAYOUTS } from "#/lib/lessons/math-layouts";
 
 /**
@@ -17,10 +19,12 @@ export function MathField({
   value,
   onChange,
   onSubmit,
+  children,
 }: {
   value: string;
   onChange: (latex: string) => void;
   onSubmit: () => void;
+  children: React.ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const keypad = useRef<HTMLDivElement>(null);
@@ -50,7 +54,10 @@ export function MathField({
       // its keyboard is the whole point here, so never fall back to the device one
       el.mathVirtualKeyboardPolicy = "manual";
       el.style.width = "100%";
-      el.style.fontSize = "1.35rem";
+      el.style.fontSize = "1rem";
+      el.style.padding = "0";
+      el.style.border = "none";
+      el.style.background = "transparent";
       el.style.setProperty("--caret-color", "currentColor");
       el.style.setProperty("--selection-background-color", "rgba(163,230,53,0.25)");
 
@@ -88,17 +95,27 @@ export function MathField({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="rounded-2xl bg-white/8 px-3 py-3 text-foreground ring-1 ring-primary/40">
-        <div ref={host} />
-        {loading && (
-          <p className="text-sm text-muted-foreground">loading maths…</p>
-        )}
-      </div>
+      {/* the same shell the text composer uses, so swapping between them doesn't
+          move anything on screen */}
+      <InputGroup className="mx-auto max-w-sm">
+        <div
+          ref={host}
+          data-slot="input-group-control"
+          className="flex min-h-11 flex-1 items-center px-3 py-2.5"
+        >
+          {loading && (
+            <span className="text-muted-foreground">loading maths…</span>
+          )}
+        </div>
+        <InputGroupAddon align="inline-end" className="self-end pb-1.5">
+          {children}
+        </InputGroupAddon>
+      </InputGroup>
 
       {/* mathlive draws its keypad in here rather than pinned to the viewport */}
       <div
         ref={keypad}
-        className="[--keyboard-background:transparent] [--keyboard-zindex:60] overflow-hidden rounded-2xl"
+        className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl [--keyboard-background:transparent] [--keyboard-zindex:60]"
       />
     </div>
   );
