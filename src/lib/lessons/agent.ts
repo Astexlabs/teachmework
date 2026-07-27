@@ -1,7 +1,8 @@
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
-  generateText,
   Output,
+  generateText,
   stepCountIs,
   tool,
   type LanguageModel,
@@ -11,35 +12,68 @@ import {
 import { z } from "zod";
 
 import { checkSlide } from "./check";
-import { askLearnerSchema, genLessonSchema, genSlideSchema, type GenSlide } from "./gen-schema";
+import {
+  askLearnerSchema,
+  genLessonSchema,
+  genSlideSchema,
+  type GenSlide,
+} from "./gen-schema";
 import { LESSON_SYSTEM, TUTOR_SYSTEM } from "./prompt";
 import type { Grader, SlideBody } from "./schema";
 
+const OPENROUTER = "https://openrouter.ai/api/v1";
+const FIREWORKS = "https://api.fireworks.ai/inference/v1";
+
+// supportsStructuredOutputs is the whole point: without it the provider drops
+// the json schema and sends a bare json_object, and the model answers with
+// field names it made up on the spot
+const compatible = (baseURL: string, apiKey: string, id: string) =>
+  createOpenAICompatible({
+    name: "lesson",
+    baseURL,
+    apiKey,
+    supportsStructuredOutputs: true,
+  }).chatModel(id);
+
 /** Plain id for logs and generation rows - never the provider object. */
-export function modelId(): string {
-  const id = process.env.LESSON_MODEL;
+export function modelId(pick?: string): string {
+  const id = pick || process.env.LESSON_MODEL;
   if (!id) throw new Error("LESSON_MODEL isn't set - pick a model id");
   return id;
 }
 
 /**
- * Two ways in, both driven by env so swapping provider is a config change:
- * set LESSON_BASE_URL and you get that openai-compatible endpoint, leave it
- * unset and the id goes to the ai gateway as "provider/model".
+ * The id says where it goes, so switching provider is a config change and
+ * nothing else: a gemini id to google, an accounts/fireworks/ one to fireworks,
+ * anything else to openrouter.
+ *
+ * Each provider carries its own key, so a rotated or dead one only takes down
+ * the models that actually use it.
  */
-export function lessonModel(): LanguageModel {
-  const id = modelId();
-  const baseURL = process.env.LESSON_BASE_URL;
-  if (!baseURL) return id;
+export function lessonModel(pick?: string): LanguageModel {
+  const id = modelId(pick);
 
-  const apiKey = process.env.LESSON_API_KEY;
-  if (!apiKey) throw new Error("LESSON_API_KEY isn't set for LESSON_BASE_URL");
+  if (id.startsWith("gemini")) {
+    return createGoogleGenerativeAI({ apiKey: keyFor("GEMINI_API_KEY", id) })(id);
+  }
 
-  return createOpenAICompatible({
-    name: "lesson",
-    baseURL,
-    apiKey,
-  }).chatModel(id);
+  // not @ai-sdk/fireworks: it builds its chat model without
+  // supportsStructuredOutputs, so the schema never leaves the building
+  if (id.startsWith("accounts/fireworks/")) {
+    return compatible(FIREWORKS, keyFor("FIREWORKS_API_KEY", id), id);
+  }
+
+  return compatible(
+    process.env.LESSON_BASE_URL ?? OPENROUTER,
+    keyFor("OPENROUTER_API_KEY", id),
+    id,
+  );
+}
+
+function keyFor(name: string, id: string): string {
+  const key = process.env[name];
+  if (!key) throw new Error(`${name} isn't set - ${id} needs it`);
+  return key;
 }
 
 const asSlide = (s: GenSlide) => s as { body: SlideBody; grader?: Grader };
@@ -115,20 +149,24 @@ export function tutorTools({ rework, addSlides }: TutorHandlers) {
       inputSchema: askLearnerSchema,
     }),
     reworkSlide: tool({
-      description: "Replace the slide they're stuck on with a clearer version of the same idea.",
+      description:
+        "Replace the slide they're stuck on with a clearer version of the same idea.",
       inputSchema: genSlideSchema,
       execute: async (slide) => {
         const problems = checkSlide(asSlide(slide));
-        if (problems.length) return `Rejected: ${problems.join("; ")}. Try again.`;
+        if (problems.length)
+          return `Rejected: ${problems.join("; ")}. Try again.`;
         return rework(slide);
       },
     }),
     addSlides: tool({
-      description: "Put one to three gentler slides in front of the one they're stuck on.",
+      description:
+        "Put one to three gentler slides in front of the one they're stuck on.",
       inputSchema: z.object({ slides: z.array(genSlideSchema).min(1).max(3) }),
       execute: async ({ slides }) => {
         const problems = badSlides(slides);
-        if (problems.length) return `Rejected: ${problems.join("; ")}. Try again.`;
+        if (problems.length)
+          return `Rejected: ${problems.join("; ")}. Try again.`;
         return addSlides(slides);
       },
     }),

@@ -199,26 +199,55 @@ describe("lessonModel", () => {
     process.env = { ...env };
   });
 
-  it("passes a bare id straight through to the gateway", () => {
-    process.env.LESSON_MODEL = "anthropic/claude-sonnet-4.5";
+  it("sends anything unprefixed to openrouter, no base url needed", () => {
+    process.env.LESSON_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
     delete process.env.LESSON_BASE_URL;
-    expect(lessonModel()).toBe("anthropic/claude-sonnet-4.5");
-  });
-
-  it("builds a provider when a base url is set", () => {
-    process.env.LESSON_MODEL = "deepseek-ai/deepseek-v4-flash";
-    process.env.LESSON_BASE_URL = "https://integrate.api.nvidia.com/v1";
-    process.env.LESSON_API_KEY = "stub";
+    process.env.OPENROUTER_API_KEY = "stub";
     const model = lessonModel();
     expect(typeof model).toBe("object");
-    expect((model as { modelId: string }).modelId).toBe("deepseek-ai/deepseek-v4-flash");
+    expect((model as { modelId: string }).modelId).toBe(
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+    );
   });
 
-  it("says which key is missing rather than failing inside the provider", () => {
+  it("lets a base url override openrouter", () => {
     process.env.LESSON_MODEL = "deepseek-ai/deepseek-v4-flash";
     process.env.LESSON_BASE_URL = "https://integrate.api.nvidia.com/v1";
-    delete process.env.LESSON_API_KEY;
-    expect(() => lessonModel()).toThrow(/LESSON_API_KEY/);
+    process.env.OPENROUTER_API_KEY = "stub";
+    expect((lessonModel() as { modelId: string }).modelId).toBe(
+      "deepseek-ai/deepseek-v4-flash",
+    );
+  });
+
+  it("routes a gemini id to google", () => {
+    process.env.GEMINI_API_KEY = "stub";
+    const model = lessonModel("gemini-2.5-flash");
+    expect((model as { modelId: string }).modelId).toBe("gemini-2.5-flash");
+  });
+
+  it("routes a fireworks id to fireworks", () => {
+    process.env.FIREWORKS_API_KEY = "stub";
+    const id = "accounts/fireworks/models/deepseek-v4-flash";
+    expect((lessonModel(id) as { modelId: string }).modelId).toBe(id);
+  });
+
+  // each provider has its own key, so the message has to name the right one
+  it("names the missing openrouter key", () => {
+    process.env.LESSON_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+    delete process.env.OPENROUTER_API_KEY;
+    expect(() => lessonModel()).toThrow(/OPENROUTER_API_KEY/);
+  });
+
+  it("names the missing gemini key", () => {
+    delete process.env.GEMINI_API_KEY;
+    expect(() => lessonModel("gemini-2.5-flash")).toThrow(/GEMINI_API_KEY/);
+  });
+
+  it("names the missing fireworks key", () => {
+    delete process.env.FIREWORKS_API_KEY;
+    expect(() =>
+      lessonModel("accounts/fireworks/models/minimax-m2p7"),
+    ).toThrow(/FIREWORKS_API_KEY/);
   });
 
   it("complains when no model is configured at all", () => {
