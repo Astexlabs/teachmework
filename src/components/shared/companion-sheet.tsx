@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  ArrowUp01Icon,
-  Cancel01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -42,7 +38,6 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import { applyKey } from "#/lib/lessons/math-input";
 import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
@@ -144,26 +139,25 @@ export function CompanionSheet({
     void send(seed);
   }, [open, seed, send]);
 
-  // what they built lands as inline maths at the caret, so a message can be
-  // words then maths then words
-  const insertMath = () => {
-    const field = box.current;
-    const tex = latex.trim();
-    setMathOpen(false);
-    setLatex("");
-    if (!tex || !field) return;
+  // where the maths is being written into the draft, and how much of it is
+  // currently there, so each keypress rewrites that span rather than appending
+  const spot = useRef({ at: 0, len: 0 });
 
-    const { value, caret } = applyKey(
-      draft,
-      field.selectionStart ?? draft.length,
-      field.selectionEnd ?? draft.length,
-      `\\(${tex}\\) `,
-    );
-    setDraft(value);
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(caret, caret);
-    });
+  const openMath = () => {
+    spot.current = { at: box.current?.selectionStart ?? draft.length, len: 0 };
+    setLatex("");
+    setMathOpen(true);
+  };
+
+  // every keypress lands in the message straight away - there's nothing to
+  // confirm, what you see in the composer is what you'll send
+  const typeMath = (tex: string) => {
+    setLatex(tex);
+    const snippet = tex.trim() ? `\\(${tex}\\)` : "";
+    const { at, len } = spot.current;
+
+    setDraft(draft.slice(0, at) + snippet + draft.slice(at + len));
+    spot.current = { at, len: snippet.length };
   };
 
   const answer = async () => {
@@ -308,7 +302,6 @@ export function CompanionSheet({
         <div
           className={cn(
             "flex shrink-0 flex-col gap-3 pt-2",
-            mathOpen && "pb-64",
           )}
         >
           {live && res ? (
@@ -376,35 +369,12 @@ export function CompanionSheet({
                   className="w-[min(26rem,94vw)] gap-2 p-2"
                   onOpenAutoFocus={(e) => e.preventDefault()}
                   onCloseAutoFocus={(e) => e.preventDefault()}
-                  onInteractOutside={(e) => e.preventDefault()}
                 >
-                  <MathField value={latex} onChange={setLatex} onSubmit={insertMath}>
-                    <InputGroupButton
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        setMathOpen(false);
-                        setLatex("");
-                      }}
-                      size="icon-sm"
-                      aria-label="Close maths"
-                      className="size-10 rounded-full"
-                    >
-                      <HugeiconsIcon icon={Cancel01Icon} />
-                    </InputGroupButton>
-                    <InputGroupButton
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        insertMath();
-                      }}
-                      variant="default"
-                      size="icon-sm"
-                      disabled={!latex.trim()}
-                      aria-label="Add to message"
-                      className="size-10 rounded-full"
-                    >
-                      <HugeiconsIcon icon={Tick02Icon} />
-                    </InputGroupButton>
-                  </MathField>
+                  <MathField
+                    value={latex}
+                    onChange={typeMath}
+                    onSubmit={() => setMathOpen(false)}
+                  />
                   <PopoverArrow className="size-2.5" />
                 </PopoverContent>
 
@@ -439,10 +409,12 @@ export function CompanionSheet({
                     <InputGroupButton
                       onPointerDown={(e) => {
                         e.preventDefault();
-                        setMathOpen(true);
+                        if (mathOpen) setMathOpen(false);
+                        else openMath();
                       }}
                       size="icon-sm"
-                      aria-label="Write maths"
+                      aria-label="Maths keypad"
+                      aria-pressed={mathOpen}
                       className="size-10 rounded-full text-base"
                     >
                       √x

@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { InputGroup, InputGroupAddon } from "#/components/ui/input-group";
-
 
 /**
  * MathLive's <math-field> with its keypad docked underneath, the shape both
@@ -18,12 +16,10 @@ export function MathField({
   value,
   onChange,
   onSubmit,
-  children,
 }: {
   value: string;
   onChange: (latex: string) => void;
   onSubmit: () => void;
-  children: React.ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const keypad = useRef<HTMLDivElement>(null);
@@ -108,22 +104,16 @@ export function MathField({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* the same shell the text composer uses, so swapping between them doesn't
-          move anything on screen */}
-      <InputGroup className="mx-auto max-w-md min-h-[54px]">
-        <div
-          ref={host}
-          data-slot="input-group-control"
-          className="flex min-h-11 flex-1 items-center px-3 py-2.5"
-        >
-          {loading && (
-            <span className="text-muted-foreground">loading maths…</span>
-          )}
-        </div>
-        <InputGroupAddon align="inline-end" className="self-end pb-1.5">
-          {children}
-        </InputGroupAddon>
-      </InputGroup>
+      {/* bare - the composer below is the real input, this is just what the
+          keypad types into and what shows the maths rendered while you build it */}
+      <div
+        ref={host}
+        className="flex min-h-11 items-center px-1"
+      >
+        {loading && (
+          <span className="text-muted-foreground">loading maths…</span>
+        )}
+      </div>
 
       {/* inside the popover now, so it needs its own height rather than being
           pinned to the viewport */}
