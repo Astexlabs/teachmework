@@ -60,11 +60,11 @@ export default function DashboardCourses() {
             onSelect={scrollToPath}
           />
 
-          <div className="px-6 pt-8 lg:block lg:px-12">
-            <h1 className="hidden text-3xl font-bold lg:block">
-              Learning Paths
-            </h1>
-            <p className="hidden text-sm text-[#f5f4ef]/50 lg:block">
+          {/* same container as the sections below, so the title lines up with
+              the path icons rather than sitting off on its own */}
+          <div className="mx-auto hidden w-full max-w-6xl px-10 pt-8 lg:block">
+            <h1 className="text-3xl font-bold">Learning Paths</h1>
+            <p className="mt-1 text-sm text-[#f5f4ef]/50">
               Step-by-step paths to mastery
             </p>
           </div>
