@@ -15,7 +15,7 @@ export function MathBlock({ tex }: { tex: string }) {
 
   return (
     <div
-      className="w-full overflow-x-auto py-2 text-center text-2xl leading-relaxed text-foreground"
+      className="w-full overflow-x-auto py-2 text-center text-xl leading-relaxed text-foreground"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

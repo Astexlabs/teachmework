@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FunctionPlot } from "#/components/shared/function-plot";
 import { MathBlock } from "#/components/shared/math-block";
-import { MathKeyRow } from "#/components/shared/math-key-row";
+import { MathField } from "#/components/shared/math-field";
 import { MathText } from "#/components/shared/math-text";
 import { WidgetView } from "#/components/shared/widget-view";
 import { Bubble, BubbleContent } from "#/components/ui/bubble";
@@ -32,13 +32,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverArrow,
-  PopoverContent,
-} from "#/components/ui/popover";
-import { applyKey, toLatex } from "#/lib/lessons/math-input";
+import { applyKey } from "#/lib/lessons/math-input";
 import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
@@ -84,7 +78,8 @@ export function CompanionSheet({
 
   const box = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
-  const [keysOpen, setKeysOpen] = useState(false);
+  const [mathOpen, setMathOpen] = useState(false);
+  const [latex, setLatex] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [res, setRes] = useState<SlideResponse | null>(null);
   const [typing, setTyping] = useState(false);
@@ -112,7 +107,7 @@ export function CompanionSheet({
 
   const send = useCallback(
     async (text: string) => {
-      const said = toLatex(text.trim());
+      const said = text.trim();
       if (!said) return;
       setSent(said);
       setDraft("");
@@ -139,17 +134,20 @@ export function CompanionSheet({
     void send(seed);
   }, [open, seed, send]);
 
-  // keys write latex at the caret and put it back where it's useful, so the
-  // next tap carries on inside the fraction rather than after it
-  const pressKey = (tpl: string) => {
+  // what they built lands as inline maths at the caret, so a message can be
+  // words then maths then words
+  const insertMath = () => {
     const field = box.current;
-    if (!field) return;
+    const tex = latex.trim();
+    setMathOpen(false);
+    setLatex("");
+    if (!tex || !field) return;
 
     const { value, caret } = applyKey(
       draft,
       field.selectionStart ?? draft.length,
       field.selectionEnd ?? draft.length,
-      tpl,
+      `\\(${tex}\\) `,
     );
     setDraft(value);
     requestAnimationFrame(() => {
@@ -349,25 +347,34 @@ export function CompanionSheet({
               }}
               className="mx-auto w-full"
             >
-              {/* portalled, so showing the keys never pushes the composer
-                  around. it stays open through taps on its own keys and on the
-                  field, because the point is to use it with the keyboard up -
-                  only the toggle and escape close it. */}
-              <Popover open={keysOpen} onOpenChange={setKeysOpen}>
-                <PopoverContent
-                  side="top"
-                  align="end"
-                  sideOffset={10}
-                  className="w-auto max-w-[min(24rem,92vw)] p-2 no-scrollbar overflow-x-scroll"
-                  onOpenAutoFocus={(e) => e.preventDefault()}
-                  onCloseAutoFocus={(e) => e.preventDefault()}
-                  onInteractOutside={(e) => e.preventDefault()}
-                >
-                  <MathKeyRow onKey={pressKey} />
-                  <PopoverArrow className="size-2.5" />
-                </PopoverContent>
-
-                <PopoverAnchor asChild>
+              {mathOpen ? (
+                <div className="flex flex-col gap-2">
+                  <MathField
+                    value={latex}
+                    onChange={setLatex}
+                    onSubmit={insertMath}
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setMathOpen(false);
+                        setLatex("");
+                      }}
+                      className="flex-1 rounded-full"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={insertMath}
+                      disabled={!latex.trim()}
+                      className="flex-1 rounded-full"
+                    >
+                      Add to message
+                    </Button>
+                  </div>
+                </div>
+              ) : (
                   <InputGroup
                     // the padding around the field is a big part of the tap
                     // target on a phone, so send those taps into the field
@@ -401,15 +408,11 @@ export function CompanionSheet({
                       <InputGroupButton
                         onPointerDown={(e) => {
                           e.preventDefault();
-                          setKeysOpen(!keysOpen);
+                          setMathOpen(true);
                         }}
                         size="icon-sm"
-                        aria-label="Maths keys"
-                        aria-pressed={keysOpen}
-                        className={cn(
-                          "size-10 rounded-full text-base",
-                          keysOpen && "bg-white/15",
-                        )}
+                        aria-label="Write maths"
+                        className="size-10 rounded-full text-base"
                       >
                         √x
                       </InputGroupButton>
@@ -425,8 +428,7 @@ export function CompanionSheet({
                       </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>
-                </PopoverAnchor>
-              </Popover>
+              )}
             </form>
           )}
         </div>
