@@ -1,15 +1,21 @@
 "use client";
 
 import {
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
   Cancel01Icon,
   FlashIcon,
   RefreshIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { SoundToggle } from "#/components/shared/sound-toggle";
+
 export function LessonProgressBar({
   onClose,
   onRestart,
+  onBack,
+  onForward,
   total,
   current,
   xp,
@@ -17,12 +23,18 @@ export function LessonProgressBar({
   onClose: () => void;
   // null when they're at the start anyway, so there's nothing to restart
   onRestart: (() => void) | null;
+  // null when that direction is a dead end
+  onBack: (() => void) | null;
+  onForward: (() => void) | null;
   total: number;
   current: number;
   xp: number;
 }) {
+  const arrow =
+    "flex size-9 shrink-0 items-center justify-center rounded-full text-[#f5f4ef]/60 transition-colors hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent";
+
   return (
-    <div className="sticky top-0 z-30 flex items-center gap-3 bg-[#141412] px-4 py-4">
+    <div className="sticky top-0 z-30 flex max-w-2xl mx-auto w-full items-center gap-3 bg-[#141412] px-4 py-4">
       <button
         type="button"
         onClick={onClose}
@@ -32,7 +44,17 @@ export function LessonProgressBar({
         <HugeiconsIcon icon={Cancel01Icon} size={24} strokeWidth={2.2} />
       </button>
 
-      <div className="flex flex-1 gap-1.5">
+      <button
+        type="button"
+        onClick={() => onBack?.()}
+        disabled={!onBack}
+        aria-label="Previous slide"
+        className={arrow}
+      >
+        <HugeiconsIcon icon={ArrowLeft02Icon} size={22} strokeWidth={2.4} />
+      </button>
+
+      <div className="flex flex-1 gap-2">
         {Array.from({ length: total }, (_, i) => (
           <div
             key={i}
@@ -42,6 +64,16 @@ export function LessonProgressBar({
           />
         ))}
       </div>
+
+      <button
+        type="button"
+        onClick={() => onForward?.()}
+        disabled={!onForward}
+        aria-label="Next slide"
+        className={arrow}
+      >
+        <HugeiconsIcon icon={ArrowRight02Icon} size={22} strokeWidth={2.4} />
+      </button>
 
       {onRestart && (
         <button
@@ -54,9 +86,11 @@ export function LessonProgressBar({
         </button>
       )}
 
-      <div className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#f5f4ef]/60">
+      <SoundToggle />
+
+      <div className="flex shrink-0 items-center gap-1 font-bold text-lg  text-[#f5f4ef]/60">
         <span>{xp}</span>
-        <HugeiconsIcon icon={FlashIcon} size={18} />
+        <HugeiconsIcon className="fill-white/30" icon={FlashIcon} size={20} />
       </div>
     </div>
   );
