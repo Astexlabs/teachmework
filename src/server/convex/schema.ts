@@ -1,7 +1,13 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-import { figure, grader, slideBody, widgetConfig } from "../../lib/lessons/schema";
+import {
+  figure,
+  grader,
+  slideBody,
+  slideResponse,
+  widgetConfig,
+} from "../../lib/lessons/schema";
 
 export default defineSchema({
   learnerProfiles: defineTable({
@@ -273,6 +279,8 @@ export default defineSchema({
     correct: v.boolean(),
     xpAwarded: v.number(),
     at: v.number(),
+    // optional: rows written before we kept answers around have none
+    response: v.optional(slideResponse),
   })
     .index("by_clerk", ["clerkId"])
     .index("by_clerk_lesson", ["clerkId", "lessonId"])
