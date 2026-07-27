@@ -1,7 +1,6 @@
 "use client";
 
-import { SignInButton } from "@clerk/nextjs";
-import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -49,7 +48,6 @@ export function LessonPlayer({
   courseIdOrSlug: string;
   lessonId: Id<"learningLessons">;
 }) {
-  const { isAuthenticated } = useConvexAuth();
   const data = useQuery(api.learning.lesson, { courseIdOrSlug, lessonId });
   const submitSlide = useMutation(api.learning.submitSlide);
   const completeLesson = useMutation(api.learning.completeLesson);
@@ -164,7 +162,6 @@ export function LessonPlayer({
   const unread = Boolean(lastFromThem) && seen !== lastFromThem?.text;
 
   const calling =
-    isAuthenticated &&
     !companionOpen &&
     hushed !== slide._id &&
     (unread || (!locked && (stalled || slideMisses > 0)));
@@ -285,26 +282,16 @@ export function LessonPlayer({
               />
             )}
             <div className="flex items-center gap-3">
-              {isAuthenticated && (
-                <div className="size-16 shrink-0" aria-hidden />
-              )}
+              <div className="size-16 shrink-0" aria-hidden />
               {widget && !locked ? (
-                isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={check}
-                    disabled={!isAnswered(res) || busy}
-                    className="flex-1 rounded-full border-b-4 border-black/25 bg-primary py-4 font-bold text-[#141412] transition-opacity disabled:border-transparent disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
-                  >
-                    Check
-                  </button>
-                ) : (
-                  <SignInButton mode="modal">
-                    <button className="flex-1 rounded-full border-b-4 border-black/25 bg-primary py-4 font-bold text-[#141412]">
-                      Sign in to answer
-                    </button>
-                  </SignInButton>
-                )
+                <button
+                  type="button"
+                  onClick={check}
+                  disabled={!isAnswered(res) || busy}
+                  className="flex-1 rounded-full border-b-4 border-black/25 bg-primary py-4 font-bold text-[#141412] transition-opacity disabled:border-transparent disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
+                >
+                  Check
+                </button>
               ) : (
                 <button
                   type="button"
@@ -338,34 +325,30 @@ export function LessonPlayer({
         </AlertDialogContent>
       </AlertDialog>
 
-      {isAuthenticated && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-[60] mx-auto w-full max-w-lg px-5 transition-[bottom] duration-300 ease-out"
-          style={{
-            bottom: companionOpen ? "calc(92dvh - 10.25rem)" : "1.35rem",
-          }}
-        >
-          <CompanionOrb
-            size={companionOpen ? 72 : 64}
-            pulsing={calling}
-            onClick={() => (companionOpen ? setCompanionOpen(false) : openCompanion())}
-            className="pointer-events-auto cursor-pointer"
-          />
-        </div>
-      )}
-
-      {isAuthenticated && (
-        <CompanionSheet
-          slideId={slide._id}
-          open={companionOpen}
-          starters={starters(slide.body, slideMisses)}
-          seed={seed}
-          onOpenChange={(next) => {
-            setCompanionOpen(next);
-            if (!next) setSeed(null);
-          }}
+      <div
+        className="pointer-events-none fixed inset-x-0 z-[60] mx-auto w-full max-w-lg px-5 transition-[bottom] duration-300 ease-out"
+        style={{
+          bottom: companionOpen ? "calc(92dvh - 10.25rem)" : "1.35rem",
+        }}
+      >
+        <CompanionOrb
+          size={companionOpen ? 72 : 64}
+          pulsing={calling}
+          onClick={() => (companionOpen ? setCompanionOpen(false) : openCompanion())}
+          className="pointer-events-auto cursor-pointer"
         />
-      )}
+      </div>
+
+      <CompanionSheet
+        slideId={slide._id}
+        open={companionOpen}
+        starters={starters(slide.body, slideMisses)}
+        seed={seed}
+        onOpenChange={(next) => {
+          setCompanionOpen(next);
+          if (!next) setSeed(null);
+        }}
+      />
     </div>
   );
 }

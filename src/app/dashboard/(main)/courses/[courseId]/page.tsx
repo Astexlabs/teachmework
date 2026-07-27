@@ -1,6 +1,5 @@
 "use client";
 
-import { SignInButton } from "@clerk/nextjs";
 import {
   ChevronLeft,
   HelpCircleIcon,
@@ -8,7 +7,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { use, useEffect, useMemo, useRef, useState } from "react";
@@ -45,7 +44,6 @@ export default function CoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
-  const { isAuthenticated } = useConvexAuth();
   const data = useQuery(api.learning.course, { idOrSlug: courseId });
   const router = useRouter();
   const pathname = usePathname();
@@ -391,12 +389,6 @@ export default function CoursePage({
                     />
                     Completed
                   </div>
-                ) : !isAuthenticated ? (
-                  <SignInButton mode="modal">
-                    <button className="mt-4 w-full rounded-full bg-primary py-3.5 text-sm font-semibold text-[#141412] transition-opacity hover:opacity-90">
-                      Sign in to start
-                    </button>
-                  </SignInButton>
                 ) : actionState === "start" ? (
                   <Link
                     href={lessonHref}
