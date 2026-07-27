@@ -232,25 +232,27 @@ export function CompanionSheet({
                           <Bubble
                             variant="tinted"
                             align="end"
-                            className="rounded-3xl text-base font-semibold"
+                            className=" text-base font-semibold"
                           >
-                            <BubbleContent>
+                            <BubbleContent className="border-2 rounded-xl border-primary/20">
                               <MathText>{previewText(line.text)}</MathText>
                             </BubbleContent>
                           </Bubble>
                         ) : (
-                          splitBlocks(line.text).map((block, j) =>
-                            block.kind === "math" ? (
-                              <MathBlock key={j} tex={block.tex} />
-                            ) : (
-                              <MathText
-                                key={j}
-                                className="block text-lg text-muted-foreground"
-                              >
-                                {block.text}
-                              </MathText>
-                            ),
-                          )
+                          <div className="max-w-md">
+                            {splitBlocks(line.text).map((block, j) =>
+                              block.kind === "math" ? (
+                                <MathBlock key={j} tex={block.tex} />
+                              ) : (
+                                <MathText
+                                  key={j}
+                                  className="block text-lg text-muted-foreground"
+                                >
+                                  {block.text}
+                                </MathText>
+                              ),
+                            )}
+                          </div>
                         )}
                       </div>
                     </MessageScrollerItem>
@@ -273,18 +275,15 @@ export function CompanionSheet({
                     <p className="text-destructive">{err}</p>
                   </MessageScrollerItem>
                 )}
-                {/* things they might say, sitting where their own messages sit
-                    and shaped like them - muted, because they haven't said it
-                    yet */}
                 {!live && !unkept.length && !typing && chips.length > 0 && (
                   <MessageScrollerItem messageId="chips" className="mt-5">
-                    <div className="ml-auto flex max-w-md flex-col items-end gap-1">
+                    <div className="ml-auto flex max-w-xs flex-wrap justify-end pt-6 items-end gap-1">
                       {chips.map((chip) => (
                         <button
                           key={chip}
                           type="button"
                           onClick={() => void send(chip)}
-                          className="rounded-3xl bg-white/8 px-3.5 py-2 text-right text-base font-semibold text-muted-foreground active:bg-white/15"
+                          className="rounded-xl border-2 border-b-4 cursor-pointer hover:border-muted-foreground duration-300 transition-all hover:text-foreground bg-white/8 px-3.5 py-2 text-right text-base font-semibold text-muted-foreground active:bg-white/15"
                         >
                           {chip}
                         </button>
@@ -298,8 +297,9 @@ export function CompanionSheet({
           </MessageScroller>
         </MessageScrollerProvider>
 
-        <div className="flex shrink-0 flex-col gap-3 pt-2">
-
+        {/* the keypad is fixed to the bottom of the viewport, so the composer
+            has to clear its height or it sits underneath it */}
+        <div className={cn("flex shrink-0 flex-col gap-3 pt-2", mathOpen && "pb-64")}>
           {live && res ? (
             <>
               {live.figure?.kind === "plot" && (
@@ -360,6 +360,7 @@ export function CompanionSheet({
                   value={latex}
                   onChange={setLatex}
                   onSubmit={insertMath}
+
                 >
                   {/* same two slots as the text composer: one to switch back,
                       one to commit - so nothing shifts as they swap */}
@@ -390,59 +391,59 @@ export function CompanionSheet({
                   </InputGroupButton>
                 </MathField>
               ) : (
-                  <InputGroup
-                    // the padding around the field is a big part of the tap
-                    // target on a phone, so send those taps into the field
-                    // instead of letting them land on nothing
-                    onPointerDown={(e) => {
-                      if ((e.target as HTMLElement).closest("button")) return;
-                      box.current?.focus();
+                <InputGroup
+                  // the padding around the field is a big part of the tap
+                  // target on a phone, so send those taps into the field
+                  // instead of letting them land on nothing
+                  onPointerDown={(e) => {
+                    if ((e.target as HTMLElement).closest("button")) return;
+                    box.current?.focus();
+                  }}
+                  className="mx-auto max-w-sm"
+                >
+                  <InputGroupTextarea
+                    ref={box}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void send(draft);
+                      }
                     }}
-                    className="mx-auto max-w-sm"
+                    placeholder="How can I help?"
+                    rows={1}
+                    enterKeyHint="send"
+                    autoCapitalize="sentences"
+                    className="max-h-32 min-h-11 py-2.5"
+                  />
+                  <InputGroupAddon
+                    align="inline-end"
+                    className="self-end pb-1.5"
                   >
-                    <InputGroupTextarea
-                      ref={box}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          void send(draft);
-                        }
+                    <InputGroupButton
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        setMathOpen(true);
                       }}
-                      placeholder="How can I help?"
-                      rows={1}
-                      enterKeyHint="send"
-                      autoCapitalize="sentences"
-                      className="max-h-32 min-h-11 py-2.5"
-                    />
-                    <InputGroupAddon
-                      align="inline-end"
-                      className="self-end pb-1.5"
+                      size="icon-sm"
+                      aria-label="Write maths"
+                      className="size-10 rounded-full text-base"
                     >
-                      <InputGroupButton
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          setMathOpen(true);
-                        }}
-                        size="icon-sm"
-                        aria-label="Write maths"
-                        className="size-10 rounded-full text-base"
-                      >
-                        √x
-                      </InputGroupButton>
-                      <InputGroupButton
-                        type="submit"
-                        variant="default"
-                        size="icon-sm"
-                        disabled={!draft.trim() || typing}
-                        aria-label="Ask"
-                        className="size-10 rounded-full"
-                      >
-                        <HugeiconsIcon icon={ArrowUp01Icon} />
-                      </InputGroupButton>
-                    </InputGroupAddon>
-                  </InputGroup>
+                      √x
+                    </InputGroupButton>
+                    <InputGroupButton
+                      type="submit"
+                      variant="default"
+                      size="icon-sm"
+                      disabled={!draft.trim() || typing}
+                      aria-label="Ask"
+                      className="size-10 rounded-full"
+                    >
+                      <HugeiconsIcon icon={ArrowUp01Icon} />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               )}
             </form>
           )}
