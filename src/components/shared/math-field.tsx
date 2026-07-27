@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 import { InputGroup, InputGroupAddon } from "#/components/ui/input-group";
 
-import { MATH_LAYOUTS } from "#/lib/lessons/math-layouts";
 
 /**
  * MathLive's <math-field> with its keypad docked underneath, the shape both
@@ -54,9 +53,6 @@ export function MathField({
       // itself is not, so it all waits until after the append below
       el.style.width = "100%";
       el.style.fontSize = "1rem";
-      el.style.padding = "0";
-      el.style.border = "none";
-      el.style.background = "transparent";
       el.style.setProperty("--caret-color", "currentColor");
       el.style.setProperty("--selection-background-color", "rgba(163,230,53,0.25)");
 
@@ -71,9 +67,10 @@ export function MathField({
       // once mounted. the keypad is always on screen, so a toggle for it is noise
       el.menuItems = [];
       const skin = document.createElement("style");
+      // only the toggles. sizing the internals was a guess that could collapse
+      // the field to nothing, which looks identical to it not rendering
       skin.textContent = `
         .ML__virtual-keyboard-toggle, .ML__menu-toggle { display: none !important; }
-        .ML__container { border: none !important; background: transparent !important; min-height: 0; }
       `;
       el.shadowRoot?.append(skin);
 
@@ -86,8 +83,11 @@ export function MathField({
       });
 
       if (keypad.current) {
+        // its own layouts and its own styling. hand-rolled layouts and
+        // overridden css vars were both guesses that rendered nothing, so start
+        // from what the library ships and theme it once it's visibly working.
         keyboard.container = keypad.current;
-        keyboard.layouts = MATH_LAYOUTS;
+        keyboard.layouts = ["numeric", "symbols", "greek", "alphabetic"];
         keyboard.show({ animate: false });
       }
 
@@ -125,10 +125,11 @@ export function MathField({
         </InputGroupAddon>
       </InputGroup>
 
-      {/* mathlive draws its keypad in here rather than pinned to the viewport */}
+      {/* fixed, so the keypad overlays the sheet instead of growing it, and
+          mathlive gets a positioned box with a real height to draw into */}
       <div
         ref={keypad}
-        className="mx-auto min-h-52 w-full max-w-sm overflow-hidden rounded-2xl bg-white/5 [--keyboard-background:transparent] [--keyboard-zindex:1]"
+        className="fixed inset-x-0 bottom-0 z-[70] h-64"
       />
     </div>
   );
