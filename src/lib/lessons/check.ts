@@ -182,6 +182,16 @@ export function checkSlide(slide: { body: SlideBody; grader?: Grader }): string[
       if (bad.length) problems.push("match answer references ids that don't exist");
       const filled = new Set(answer.pairs.map((p) => p.left));
       if (filled.size !== sides.left.length) problems.push("match answer doesn't fill every slot");
+
+      // a tile only exists once, so an answer wanting it in two places can't be
+      // reached however hard the learner tries
+      if (widget.kind === "blanks" || widget.kind === "dragToSlot") {
+        const used = answer.pairs.map((p) => p.right);
+        const twice = used.filter((id, i) => used.indexOf(id) !== i);
+        if (twice.length) {
+          problems.push(`answer uses the same tile twice: ${[...new Set(twice)].join(", ")}`);
+        }
+      }
     }
   }
 
