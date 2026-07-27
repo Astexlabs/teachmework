@@ -25,6 +25,12 @@ import {
   InputGroupTextarea,
 } from "#/components/ui/input-group";
 import {
+  Popover,
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverContent,
+} from "#/components/ui/popover";
+import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
@@ -32,7 +38,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import { applyKey, hasMath } from "#/lib/lessons/math-input";
+import { applyKey, keyFor } from "#/lib/lessons/math-input";
 import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
@@ -139,11 +145,12 @@ export function CompanionSheet({
     const field = box.current;
     if (!field) return;
 
+    const at = field.selectionStart ?? draft.length;
     const { value, caret } = applyKey(
       draft,
-      field.selectionStart ?? draft.length,
+      at,
       field.selectionEnd ?? draft.length,
-      tpl,
+      keyFor(tpl, draft, at),
     );
     setDraft(value);
     requestAnimationFrame(() => {
@@ -217,28 +224,32 @@ export function CompanionSheet({
                           mine && "ml-auto items-end",
                         )}
                       >
-                        {splitBlocks(line.text).map((block, j) =>
-                          block.kind === "math" ? (
-                            <MathBlock key={j} tex={block.tex} />
-                          ) : mine ? (
-                            <Bubble
-                              key={j}
-                              variant="tinted"
-                              align="end"
-                              className="rounded-3xl text-base font-semibold"
-                            >
-                              <BubbleContent>
-                                <MathText>{block.text}</MathText>
-                              </BubbleContent>
-                            </Bubble>
-                          ) : (
-                            <MathText
-                              key={j}
-                              className="block text-lg text-muted-foreground"
-                            >
-                              {block.text}
-                            </MathText>
-                          ),
+                        {/* their own maths stays inside the bubble - previewText
+                            drops any display form to inline so nothing shows up
+                            as raw latex. hers gets lifted onto its own line. */}
+                        {mine ? (
+                          <Bubble
+                            variant="tinted"
+                            align="end"
+                            className="rounded-3xl text-base font-semibold"
+                          >
+                            <BubbleContent>
+                              <MathText>{previewText(line.text)}</MathText>
+                            </BubbleContent>
+                          </Bubble>
+                        ) : (
+                          splitBlocks(line.text).map((block, j) =>
+                            block.kind === "math" ? (
+                              <MathBlock key={j} tex={block.tex} />
+                            ) : (
+                              <MathText
+                                key={j}
+                                className="block text-lg text-muted-foreground"
+                              >
+                                {block.text}
+                              </MathText>
+                            ),
+                          )
                         )}
                       </div>
                     </MessageScrollerItem>
@@ -337,28 +348,37 @@ export function CompanionSheet({
                 e.preventDefault();
                 void send(draft);
               }}
-              className="mx-auto w-full max-w-sm"
+              className="mx-auto w-full"
             >
-              {keysOpen && <MathKeyRow onKey={pressKey} />}
+              {/* portalled, so showing the keys never pushes the composer
+                  around. it stays open through taps on its own keys and on the
+                  field, because the point is to use it with the keyboard up -
+                  only the toggle and escape close it. */}
+              <Popover open={keysOpen} onOpenChange={setKeysOpen}>
+                <PopoverContent
+                  side="top"
+                  align="end"
+                  sideOffset={10}
+                  className="w-auto max-w-[min(24rem,92vw)] p-2"
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                  onCloseAutoFocus={(e) => e.preventDefault()}
+                  onInteractOutside={(e) => e.preventDefault()}
+                >
+                  <MathKeyRow onKey={pressKey} />
+                  <PopoverArrow className="size-2.5" />
+                </PopoverContent>
 
-              {/* what they've written, typeset - latex is unreadable until it's
-                  rendered, and they're checking they typed the right thing */}
-              {hasMath(draft) && (
-                <div className="px-3 pb-1 text-lg text-muted-foreground">
-                  <MathText>{previewText(draft)}</MathText>
-                </div>
-              )}
-
-              <InputGroup
-                // the padding around the field is a big part of the tap target
-                // on a phone, so send those taps into the field instead of
-                // letting them land on nothing
-                onPointerDown={(e) => {
-                  if ((e.target as HTMLElement).closest("button")) return;
-                  box.current?.focus();
-                }}
-                className="max-w-sm mx-auto"
-              >
+                <PopoverAnchor asChild>
+                  <InputGroup
+                    // the padding around the field is a big part of the tap
+                    // target on a phone, so send those taps into the field
+                    // instead of letting them land on nothing
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      box.current?.focus();
+                    }}
+                    className="mx-auto max-w-sm"
+                  >
                 <InputGroupTextarea
                   ref={box}
                   value={draft}
@@ -401,8 +421,10 @@ export function CompanionSheet({
                   >
                     <HugeiconsIcon icon={ArrowUp01Icon} />
                   </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
+                    </InputGroupAddon>
+                  </InputGroup>
+                </PopoverAnchor>
+              </Popover>
             </form>
           )}
         </div>

@@ -10,7 +10,7 @@ import { MATH_KEYS } from "#/lib/lessons/math-input";
 export function MathKeyRow({ onKey }: { onKey: (tpl: string) => void }) {
   return (
     <div
-      className="-mx-2 flex gap-1.5 overflow-x-auto px-2 pb-1"
+      className="-mx-2 flex gap-1.5 overflow-x-auto p-2 px-4 no-scrollbar"
       role="group"
       aria-label="Maths keys"
     >
@@ -25,7 +25,7 @@ export function MathKeyRow({ onKey }: { onKey: (tpl: string) => void }) {
           }}
           aria-label={key.hint}
           title={key.hint}
-          className="min-w-11 shrink-0 rounded-xl bg-white/8 px-3 py-2.5 text-base text-foreground active:bg-white/15"
+          className="min-w-11 shrink-0 rounded-xl bg-white/8 px-3 py-2.5 text-base text-foreground active:bg-white/15 border-2 border-b-4"
         >
           {key.label}
         </button>
