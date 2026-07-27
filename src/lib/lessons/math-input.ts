@@ -1,25 +1,28 @@
+import { type Node, parseExpr } from "./expr";
+
 /**
  * Keys insert a template rather than a character, so tapping the fraction key
- * lands the caret inside the numerator instead of after the whole thing. $1 is
- * where the caret goes, or what a selection gets wrapped in; $2 is the next stop.
+ * lands the caret in the numerator instead of after the whole thing. $1 is where
+ * the caret goes, or what a selection gets wrapped in; $2 is the next stop.
+ *
+ * These are readable symbols, not latex - the field is a plain textarea, so what
+ * goes in is what the learner sees. toLatex() turns it into markup on send.
  */
 export type MathKey = { label: string; tpl: string; hint: string };
 
 export const MATH_KEYS: MathKey[] = [
-  { label: "a⁄b", tpl: "\\frac{$1}{$2}", hint: "fraction" },
-  { label: "xⁿ", tpl: "^{$1}", hint: "power" },
-  { label: "xₙ", tpl: "_{$1}", hint: "subscript" },
-  { label: "√", tpl: "\\sqrt{$1}", hint: "square root" },
+  { label: "a/b", tpl: "$1/$2", hint: "fraction" },
+  { label: "xⁿ", tpl: "^$1", hint: "power" },
+  { label: "√", tpl: "√($1)", hint: "square root" },
   { label: "( )", tpl: "($1)", hint: "brackets" },
-  { label: "π", tpl: "\\pi", hint: "pi" },
-  { label: "×", tpl: "\\times", hint: "times" },
-  { label: "÷", tpl: "\\div", hint: "divide" },
-  { label: "≤", tpl: "\\le", hint: "less than or equal" },
-  { label: "≥", tpl: "\\ge", hint: "greater than or equal" },
-  { label: "≠", tpl: "\\neq", hint: "not equal" },
-  { label: "∞", tpl: "\\infty", hint: "infinity" },
-  { label: "$x$", tpl: "\\($1\\)", hint: "inline maths" },
-  { label: "[ ]", tpl: "\\[$1\\]", hint: "maths on its own line" },
+  { label: "π", tpl: "π", hint: "pi" },
+  { label: "×", tpl: "×", hint: "times" },
+  { label: "÷", tpl: "÷", hint: "divide" },
+  { label: "=", tpl: "=", hint: "equals" },
+  { label: "≤", tpl: "≤", hint: "less than or equal" },
+  { label: "≥", tpl: "≥", hint: "greater than or equal" },
+  { label: "≠", tpl: "≠", hint: "not equal" },
+  { label: "∞", tpl: "∞", hint: "infinity" },
 ];
 
 type Slot = { at: number; filled: boolean };
@@ -54,75 +57,165 @@ export function applyKey(
   };
 }
 
-const DELIM = /^\\[([]/;
-const NEEDS_MATH = /\\|[\^_]/;
+const MATHY = /[√π∞×÷≤≥≠=^_]|\d\s*[+\-*/]|[+\-*/]\s*\d/;
 
-/** Unclosed \( or \[ before the caret means we're already writing maths. */
-export function insideMath(value: string, at: number) {
-  const before = value.slice(0, at);
-  const opens = (before.match(/\\[([]/g) ?? []).length;
-  const closes = (before.match(/\\[)\]]/g) ?? []).length;
-  return opens > closes;
-}
-
-/**
- * Latex only renders once it's delimited, so a key pressed in the middle of a
- * sentence brings its own \( \) along. Inside maths already, or a delimiter key
- * itself, it goes in bare - nesting delimiters renders nothing.
- */
-export function keyFor(tpl: string, value: string, at: number) {
-  if (DELIM.test(tpl) || !NEEDS_MATH.test(tpl) || insideMath(value, at)) return tpl;
-  return `\\(${tpl}\\)`;
-}
-
-const MATHY = /\\(?:frac|sqrt|pi|times|div|le|ge|neq|infty|\(|\[)|[_^]/;
-
-/** Worth showing a typeset preview - they've written something latex-shaped. */
+/** Worth typesetting - there's a symbol or an operator doing something. */
 export const hasMath = (src: string) => MATHY.test(src);
 
-const FN = /\b(sqrt|abs|sin|cos|tan|ln|log|exp)\(/;
+// what the learner types, in the syntax parseExpr already understands
+const TO_EXPR: Record<string, string> = {
+  "√": "sqrt",
+  π: "pi",
+  "×": "*",
+  "÷": "/",
+  "−": "-",
+};
+
+const RELATION: Record<string, string> = {
+  "=": "=",
+  "≤": "\\le ",
+  "≥": "\\ge ",
+  "≠": "\\neq ",
+  "<": "<",
+  ">": ">",
+};
+
+const FN_LATEX: Record<string, string> = {
+  sqrt: "\\sqrt",
+  sin: "\\sin",
+  cos: "\\cos",
+  tan: "\\tan",
+  ln: "\\ln",
+  log: "\\log",
+  exp: "\\exp",
+};
+
+const PREC = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3 } as const;
+
+/**
+ * AST to latex. Going through the parser rather than pattern-matching the text
+ * is what makes a/b come out as a real fraction with the right operands - the
+ * parser already knows that the denominator of 1/(x-3) is the whole bracket.
+ */
+function render(node: Node, outer = 0): string {
+  switch (node.t) {
+    case "num":
+      return String(node.v);
+    case "var":
+      return node.name === "pi" ? "\\pi " : node.name;
+    case "neg":
+      return `-${render(node.x, 2)}`;
+    case "fn": {
+      const name = FN_LATEX[node.name] ?? `\\operatorname{${node.name}}`;
+      return node.name === "sqrt"
+        ? `\\sqrt{${render(node.x)}}`
+        : node.name === "abs"
+          ? `\\left|${render(node.x)}\\right|`
+          : `${name}\\left(${render(node.x)}\\right)`;
+    }
+    case "bin": {
+      // a fraction brings its own grouping, so neither side needs brackets
+      if (node.op === "/") {
+        return `\\frac{${render(node.l)}}{${render(node.r)}}`;
+      }
+      if (node.op === "^") {
+        return `${render(node.l, 4)}^{${render(node.r)}}`;
+      }
+
+      const prec = PREC[node.op];
+      const body = `${render(node.l, prec)}${node.op === "*" ? " \\cdot " : ` ${node.op} `}${render(node.r, prec + 1)}`;
+      return prec < outer ? `\\left(${body}\\right)` : body;
+    }
+  }
+}
+
+const toExpr = (src: string) =>
+  src.replace(/[√π×÷−]/g, (c) => TO_EXPR[c] ?? c);
 
 /**
  * Our own expression syntax as latex, for the preview under the answer field.
- * sqrt(9) has to become \sqrt{9} - \sqrt(9) is not valid latex and renders as a
- * bare root sign next to a bracket.
+ * Unparseable input comes back untouched so a half-typed answer still shows.
  */
 export function exprToLatex(src: string): string {
-  let out = "";
-  let rest = src;
+  const node = parseExpr(src);
+  return node ? render(node) : src;
+}
 
-  while (rest) {
-    const m = FN.exec(rest);
-    if (!m) {
-      out += rest;
-      break;
-    }
+/** One side of a relation, or null when it isn't maths we can read. */
+function side(src: string): string | null {
+  const clean = src.trim();
+  if (!clean) return null;
+  const node = parseExpr(toExpr(clean));
+  return node ? render(node) : null;
+}
 
-    out += rest.slice(0, m.index);
-    const name = m[1];
-    const from = m.index + m[0].length;
+const KNOWN = new Set(["sqrt", "sin", "cos", "tan", "ln", "log", "abs", "exp", "pi", "e"]);
+const MATH_CHARS = /^[0-9A-Za-z_.^√π∞×÷≤≥≠=<>+\-*/()]+$/;
 
-    // walk to the bracket that closes this call so nested ones survive
-    let depth = 1;
-    let i = from;
-    while (i < rest.length && depth > 0) {
-      if (rest[i] === "(") depth++;
-      if (rest[i] === ")") depth--;
-      i++;
-    }
+/**
+ * Whether a word can be part of an expression. The catch is that prose words are
+ * perfectly good variables to the parser - "is 1/2 right" reads as is·1/2·right -
+ * so anything longer than a single letter has to be a name we recognise.
+ */
+function mathSafe(tok: string) {
+  if (!MATH_CHARS.test(tok)) return false;
+  if (hasMath(tok)) return true;
+  const letters = tok.replace(/[^A-Za-z]/g, "");
+  return letters.length <= 1 || KNOWN.has(letters.toLowerCase());
+}
 
-    const inner = rest.slice(from, depth === 0 ? i - 1 : i);
-    const wrap = name === "sqrt" ? "\\sqrt" : name === "abs" ? "\\left|" : `\\${name}`;
+function convert(run: string): string {
+  const parts = run.split(/([=≤≥≠<>])/);
+  const out: string[] = [];
 
-    if (name === "abs") out += `\\left|${exprToLatex(inner)}\\right|`;
-    else if (name === "sqrt") out += `${wrap}{${exprToLatex(inner)}}`;
-    else out += `${wrap}\\left(${exprToLatex(inner)}\\right)`;
-
-    rest = rest.slice(depth === 0 ? i : rest.length);
+  for (let i = 0; i < parts.length; i += 2) {
+    const rendered = side(parts[i]);
+    if (rendered === null) return run;
+    out.push(rendered);
+    const rel = parts[i + 1];
+    if (rel) out.push(RELATION[rel] ?? rel);
   }
+  return `\\(${out.join(" ")}\\)`;
+}
 
-  return out
-    .replace(/\bpi\b/g, "\\pi ")
-    .replace(/\*/g, "\\cdot ")
-    .replace(/\^(\w{2,})/g, "^{$1}");
+/**
+ * Turns the readable notation in the composer into latex on the way out, so the
+ * learner never sees a backslash but the bubble and the model get real markup.
+ * Anything it can't parse is left exactly as typed - a half-finished expression
+ * should go through as words, not as broken maths.
+ */
+export function toLatex(src: string): string {
+  const bits = src.split(/(\s+)/);
+  const out: string[] = [];
+  let run: string[] = [];
+
+  const flush = () => {
+    if (!run.length) return;
+    const joined = run.join("");
+    // a run can end on the space that stopped it, and that space is prose
+    const core = joined.trimEnd();
+    const tail = joined.slice(core.length);
+
+    out.push(hasMath(core) ? convert(core) : core);
+    if (tail) out.push(tail);
+    run = [];
+  };
+
+  for (const bit of bits) {
+    if (/^\s+$/.test(bit)) {
+      // whitespace only stays inside a run if the run carries on after it
+      if (run.length) run.push(bit);
+      else out.push(bit);
+      continue;
+    }
+    if (mathSafe(bit)) {
+      run.push(bit);
+      continue;
+    }
+    flush();
+    out.push(bit);
+  }
+  flush();
+
+  return out.join("");
 }

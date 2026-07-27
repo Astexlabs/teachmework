@@ -25,12 +25,6 @@ import {
   InputGroupTextarea,
 } from "#/components/ui/input-group";
 import {
-  Popover,
-  PopoverAnchor,
-  PopoverArrow,
-  PopoverContent,
-} from "#/components/ui/popover";
-import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
@@ -38,7 +32,13 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import { applyKey, keyFor } from "#/lib/lessons/math-input";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverContent,
+} from "#/components/ui/popover";
+import { applyKey, toLatex } from "#/lib/lessons/math-input";
 import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
 import {
   emptyResponse,
@@ -112,7 +112,7 @@ export function CompanionSheet({
 
   const send = useCallback(
     async (text: string) => {
-      const said = text.trim();
+      const said = toLatex(text.trim());
       if (!said) return;
       setSent(said);
       setDraft("");
@@ -145,12 +145,11 @@ export function CompanionSheet({
     const field = box.current;
     if (!field) return;
 
-    const at = field.selectionStart ?? draft.length;
     const { value, caret } = applyKey(
       draft,
-      at,
+      field.selectionStart ?? draft.length,
       field.selectionEnd ?? draft.length,
-      keyFor(tpl, draft, at),
+      tpl,
     );
     setDraft(value);
     requestAnimationFrame(() => {
@@ -359,7 +358,7 @@ export function CompanionSheet({
                   side="top"
                   align="end"
                   sideOffset={10}
-                  className="w-auto max-w-[min(24rem,92vw)] p-2"
+                  className="w-auto max-w-[min(24rem,92vw)] p-2 no-scrollbar overflow-x-scroll"
                   onOpenAutoFocus={(e) => e.preventDefault()}
                   onCloseAutoFocus={(e) => e.preventDefault()}
                   onInteractOutside={(e) => e.preventDefault()}
@@ -379,48 +378,51 @@ export function CompanionSheet({
                     }}
                     className="mx-auto max-w-sm"
                   >
-                <InputGroupTextarea
-                  ref={box}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void send(draft);
-                    }
-                  }}
-                  placeholder="How can I help?"
-                  rows={1}
-                  enterKeyHint="send"
-                  autoCapitalize="sentences"
-                  className="max-h-32 min-h-11 py-2.5"
-                />
-                <InputGroupAddon align="inline-end" className="self-end pb-1.5">
-                  <InputGroupButton
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      setKeysOpen(!keysOpen);
-                    }}
-                    size="icon-sm"
-                    aria-label="Maths keys"
-                    aria-pressed={keysOpen}
-                    className={cn(
-                      "size-10 rounded-full text-base",
-                      keysOpen && "bg-white/15",
-                    )}
-                  >
-                    √x
-                  </InputGroupButton>
-                  <InputGroupButton
-                    type="submit"
-                    variant="default"
-                    size="icon-sm"
-                    disabled={!draft.trim() || typing}
-                    aria-label="Ask"
-                    className="size-10 rounded-full"
-                  >
-                    <HugeiconsIcon icon={ArrowUp01Icon} />
-                  </InputGroupButton>
+                    <InputGroupTextarea
+                      ref={box}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          void send(draft);
+                        }
+                      }}
+                      placeholder="How can I help?"
+                      rows={1}
+                      enterKeyHint="send"
+                      autoCapitalize="sentences"
+                      className="max-h-32 min-h-11 py-2.5"
+                    />
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="self-end pb-1.5"
+                    >
+                      <InputGroupButton
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setKeysOpen(!keysOpen);
+                        }}
+                        size="icon-sm"
+                        aria-label="Maths keys"
+                        aria-pressed={keysOpen}
+                        className={cn(
+                          "size-10 rounded-full text-base",
+                          keysOpen && "bg-white/15",
+                        )}
+                      >
+                        √x
+                      </InputGroupButton>
+                      <InputGroupButton
+                        type="submit"
+                        variant="default"
+                        size="icon-sm"
+                        disabled={!draft.trim() || typing}
+                        aria-label="Ask"
+                        className="size-10 rounded-full"
+                      >
+                        <HugeiconsIcon icon={ArrowUp01Icon} />
+                      </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>
                 </PopoverAnchor>
