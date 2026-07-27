@@ -42,7 +42,7 @@ export function WidgetMathInput({
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-4">
+    <div className="flex w-full flex-col items-center gap-4 border">
       <input
         ref={box}
         type="text"
