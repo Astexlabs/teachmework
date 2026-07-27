@@ -54,7 +54,7 @@ describe("recordLesson", () => {
     });
 
     expect(out.lessonId).not.toBeNull();
-    expect(out.courseSlug).toBe("side-quests-clerk_ada");
+    expect(out.courseSlug).toBe("sq-clerk_ada");
 
     await t.run(async (ctx) => {
       const slides = await ctx.db

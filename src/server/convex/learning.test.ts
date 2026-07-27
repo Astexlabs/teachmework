@@ -500,7 +500,7 @@ describe("generated slides", () => {
       await ctx.db.insert("learningCourses", {
         pathId,
         title: "Made for you",
-        slug: "side-quests-clerk_ada",
+        slug: "sq-clerk_ada",
         order: 0,
         forClerkId: "clerk_ada",
       });

@@ -60,7 +60,7 @@ async function sideQuestHome(ctx: MutationCtx, clerkId: string) {
     const id = await ctx.db.insert("learningCourses", {
       pathId: path._id,
       title: "Made for you",
-      slug: `side-quests-${clerkId}`,
+      slug: `sq-${clerkId}`,
       description: "Lessons you asked for",
       order: 0,
       forClerkId: clerkId,
