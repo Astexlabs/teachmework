@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  ChevronLeft,
-  HelpCircleIcon,
-  Medal01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { ChevronLeft, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
@@ -15,28 +10,9 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 import { DashboardHeader } from "#/components/shared/dashboard-header";
 import { courseIcon } from "#/lib/course-icons";
 import { api } from "#/server/convex/_generated/api";
+
+import { LessonNode } from "./_components/lesson-node";
 import { Id } from "#/server/convex/_generated/dataModel";
-
-const NODE_JUSTIFY = [
-  "justify-start",
-  "justify-center",
-  "justify-end",
-  "justify-center",
-];
-
-type LessonWithDone = {
-  _id: Id<"learningLessons">;
-  title: string;
-  kind: "lesson" | "quiz" | "review";
-  order: number;
-  done: boolean;
-};
-
-function lessonIcon(kind: LessonWithDone["kind"], pathIcon: string) {
-  if (kind === "review") return Medal01Icon;
-  if (kind === "quiz") return HelpCircleIcon;
-  return courseIcon(pathIcon);
-}
 
 export default function CoursePage({
   params,
@@ -174,13 +150,14 @@ export default function CoursePage({
     );
   }
 
-  const { course, path, levels } = data;
+  const { course, path, levels, mine } = data;
 
+  // nothing is out of order in a made-for-you course, so nothing is a jump
   const actionState = !selected
     ? null
     : selected.done
       ? "done"
-      : selected._id === nextUpId
+      : mine || selected._id === nextUpId
         ? "start"
         : "jump";
 
@@ -251,7 +228,31 @@ export default function CoursePage({
           </p>
         </div>
 
-        {levels.map((level, levelIdx) => (
+        {mine ? (
+          <div className="flex flex-col items-center gap-12 py-12">
+            {flatLessons.map((lesson, i) => (
+              <LessonNode
+                key={lesson._id}
+                lesson={lesson}
+                at={i}
+                selected={selected?._id === lesson._id}
+                active={!lesson.done && lesson._id === nextUpId}
+                pathIcon={path?.icon ?? ""}
+                hold={(el) => {
+                  if (el) nodeRefs.current.set(lesson._id, el);
+                  else nodeRefs.current.delete(lesson._id);
+                }}
+                onPick={() => {
+                  setSelectedLessonId(lesson._id);
+                  nodeRefs.current
+                    .get(lesson._id)
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          levels.map((level, levelIdx) => (
           <section
             key={level._id}
             ref={(el) => {
@@ -272,69 +273,30 @@ export default function CoursePage({
             </button>
 
             <div className="flex flex-col items-center gap-12 py-16">
-              {level.lessons.map((lesson) => {
-                const globalIdx = trailPosition.get(lesson._id) ?? 0;
-                const justify = NODE_JUSTIFY[globalIdx % NODE_JUSTIFY.length];
-                const isSelected = selected?._id === lesson._id;
-                const isActive = !lesson.done && lesson._id === nextUpId;
-                return (
-                  <button
-                    key={lesson._id}
-                    ref={(el) => {
-                      if (el) nodeRefs.current.set(lesson._id, el);
-                      else nodeRefs.current.delete(lesson._id);
-                    }}
-                    data-lesson-id={lesson._id}
-                    className={`flex items-center gap-5 py-4 w-full max-w-sm ${justify}`}
-                    type="button"
-                    onClick={() => {
-                      setSelectedLessonId(lesson._id);
-                      nodeRefs.current.get(lesson._id)?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      });
-                    }}
-                  >
-                    <div
-                      className={`flex size-20 shrink-0 items-center justify-center border-4 border-b-[10px] rounded-full transition-all perspective-dramatic ${
-                        lesson.done
-                          ? "bg-primary text-[#141412] border-primary/60 shadow-[0_0_24px_4px_rgba(163,230,53,0.35)]"
-                          : isSelected
-                            ? "bg-white/10 text-white border-blue-600 ring ring-blue-500 shadow-[0_0_52px_8px_rgba(96,140,255,0.45)]"
-                            : isActive
-                              ? "bg-white/10 text-primary border-primary"
-                              : "bg-white/5 text-[#f5f4ef]/40"
-                      }`}
-                    >
-                      <HugeiconsIcon
-                        icon={
-                          lesson.done
-                            ? Tick02Icon
-                            : lessonIcon(lesson.kind, path?.icon ?? "")
-                        }
-                        size={28}
-                        strokeWidth={2.2}
-                      />
-                    </div>
-                    <span
-                      className={`text-sm font-medium max-w-[120px] text-left ${
-                        isSelected
-                          ? "text-white"
-                          : isActive
-                            ? "text-[#f5f4ef]"
-                            : lesson.done
-                              ? "text-[#f5f4ef]/70"
-                              : "text-muted-foreground"
-                      }`}
-                    >
-                      {lesson.title}
-                    </span>
-                  </button>
-                );
-              })}
+              {level.lessons.map((lesson) => (
+                <LessonNode
+                  key={lesson._id}
+                  lesson={lesson}
+                  at={trailPosition.get(lesson._id) ?? 0}
+                  selected={selected?._id === lesson._id}
+                  active={!lesson.done && lesson._id === nextUpId}
+                  pathIcon={path?.icon ?? ""}
+                  hold={(el) => {
+                    if (el) nodeRefs.current.set(lesson._id, el);
+                    else nodeRefs.current.delete(lesson._id);
+                  }}
+                  onPick={() => {
+                    setSelectedLessonId(lesson._id);
+                    nodeRefs.current
+                      .get(lesson._id)
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                />
+              ))}
             </div>
           </section>
-        ))}
+          ))
+        )}
 
         {data.nextCourse && (
           <div className="mt-16 flex flex-col items-center text-center">
