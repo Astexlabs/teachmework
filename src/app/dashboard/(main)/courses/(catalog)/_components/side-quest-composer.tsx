@@ -5,13 +5,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { CompanionOrb } from "#/components/shared/companion-orb";
+import { MODELS, ModelSwitch } from "#/components/shared/model-switch";
+import { WorkingGlow } from "#/components/shared/working-glow";
 import { api } from "#/server/convex/_generated/api";
+import { ChevronDown } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 
 export function SideQuestComposer() {
   const generateLesson = useAction(api.lessonGen.generateLesson);
   const router = useRouter();
 
   const [want, setWant] = useState("");
+  const [model, setModel] = useState(MODELS[0].id);
   const [building, setBuilding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -22,7 +27,7 @@ export function SideQuestComposer() {
     setBuilding(true);
     setErr(null);
     try {
-      const out = await generateLesson({ request });
+      const out = await generateLesson({ request, model });
       if (out.lessonId && out.courseSlug) {
         setWant("");
         router.push(`/courses/${out.courseSlug}/lessons/${out.lessonId}`);
@@ -37,16 +42,16 @@ export function SideQuestComposer() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-lg px-5 pt-4">
-      <div className="rounded-[1.75rem] bg-white/6 p-4">
-        <div className="flex items-center gap-3">
-          <CompanionOrb size={64} />
-          <p className="text-[#f5f4ef]/70">
-            Want to learn something we haven&apos;t covered?
+    <section className="mx-auto w-full max-w-xl px-5 pt-4 ">
+      <div className="rounded-[2rem] bg-white/5 p-4 border-2 [50dvh] justify-center items-center flex-col place-items-center">
+        <div className="flex items-center gap-3 flex-col">
+          <CompanionOrb size={100} />
+          <p className="shimmer text-sm text-muted-foreground font-medium">
+            Try something different
           </p>
         </div>
 
-        <div className="mt-3 flex items-end gap-2 rounded-[1.25rem] bg-black/25 p-2">
+        <div className="mt-3 flex items-center gap-2 w-full rounded-[1.25rem] bg-black/25 p-2 border-2 border-border/80">
           <textarea
             value={want}
             onChange={(e) => setWant(e.target.value)}
@@ -59,7 +64,7 @@ export function SideQuestComposer() {
             placeholder="Teach me long division"
             rows={1}
             disabled={building}
-            className="max-h-24 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[#f5f4ef] outline-none placeholder:text-[#f5f4ef]/35"
+            className="min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[#f5f4ef] outline-none placeholder:text-[#f5f4ef]/35"
           />
           <button
             type="button"
@@ -71,13 +76,38 @@ export function SideQuestComposer() {
           </button>
         </div>
 
-        {building && (
-          <p className="mt-3 text-sm text-[#f5f4ef]/45">
-            Writing your lesson — this takes a few seconds.
-          </p>
-        )}
+        <ModelSwitch value={model} onPick={setModel} disabled={building} />
+
+        <WorkingGlow on={building} />
         {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
       </div>
+      <div className="w-full justify-center flex flex-col items-center pt-4">
+        {[0, 1].map((i) => (
+          <HugeiconsIcon
+            key={i}
+            icon={ChevronDown}
+            strokeWidth={2.6}
+            className={`size-${i / 0.2} animate-float-chevron text-muted-foreground/60 -mt-${i * 4}`}
+            style={{
+              animationDelay: `${i * 0.15}s`,
+            }}
+          />
+        ))}
+      </div>
+      <style jsx global>{`
+        @keyframes float-chevron {
+          0%,
+          100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(10px);
+          }
+        }
+        .animate-float-chevron {
+          animation: float-chevron 3s ease-in-out infinite;
+        }
+      `}</style>
     </section>
   );
 }
