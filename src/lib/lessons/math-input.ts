@@ -54,6 +54,27 @@ export function applyKey(
   };
 }
 
+const DELIM = /^\\[([]/;
+const NEEDS_MATH = /\\|[\^_]/;
+
+/** Unclosed \( or \[ before the caret means we're already writing maths. */
+export function insideMath(value: string, at: number) {
+  const before = value.slice(0, at);
+  const opens = (before.match(/\\[([]/g) ?? []).length;
+  const closes = (before.match(/\\[)\]]/g) ?? []).length;
+  return opens > closes;
+}
+
+/**
+ * Latex only renders once it's delimited, so a key pressed in the middle of a
+ * sentence brings its own \( \) along. Inside maths already, or a delimiter key
+ * itself, it goes in bare - nesting delimiters renders nothing.
+ */
+export function keyFor(tpl: string, value: string, at: number) {
+  if (DELIM.test(tpl) || !NEEDS_MATH.test(tpl) || insideMath(value, at)) return tpl;
+  return `\\(${tpl}\\)`;
+}
+
 const MATHY = /\\(?:frac|sqrt|pi|times|div|le|ge|neq|infty|\(|\[)|[_^]/;
 
 /** Worth showing a typeset preview - they've written something latex-shaped. */

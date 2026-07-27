@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { applyKey, exprToLatex, hasMath, MATH_KEYS } from "./math-input";
+import {
+  applyKey,
+  exprToLatex,
+  hasMath,
+  insideMath,
+  keyFor,
+  MATH_KEYS,
+} from "./math-input";
 
 describe("applyKey", () => {
   it("drops the caret inside the numerator", () => {
@@ -95,4 +102,48 @@ describe("hasMath", () => {
     "leaves %s alone",
     (src) => expect(hasMath(src)).toBe(false),
   );
+});
+
+describe("insideMath", () => {
+  it("knows an unclosed \\( means we're in maths", () => {
+    expect(insideMath("so \\(x + ", 9)).toBe(true);
+  });
+
+  it("knows a closed one means we're back in prose", () => {
+    expect(insideMath("so \\(x\\) and ", 12)).toBe(false);
+  });
+
+  it("treats plain prose as prose", () => {
+    expect(insideMath("why is x odd", 6)).toBe(false);
+  });
+});
+
+describe("keyFor", () => {
+  it("brings delimiters along in the middle of a sentence", () => {
+    expect(keyFor("\\frac{$1}{$2}", "why is ", 7)).toBe("\\(\\frac{$1}{$2}\\)");
+  });
+
+  it("delimits a power, which needs maths mode", () => {
+    expect(keyFor("^{$1}", "x", 1)).toBe("\\(^{$1}\\)");
+  });
+
+  it("goes in bare once we're already inside maths", () => {
+    expect(keyFor("\\frac{$1}{$2}", "\\(x + ", 6)).toBe("\\frac{$1}{$2}");
+  });
+
+  it("never wraps a delimiter key in itself", () => {
+    expect(keyFor("\\($1\\)", "hi ", 3)).toBe("\\($1\\)");
+    expect(keyFor("\\[$1\\]", "hi ", 3)).toBe("\\[$1\\]");
+  });
+
+  it("leaves a plain bracket as plain text", () => {
+    expect(keyFor("($1)", "hi ", 3)).toBe("($1)");
+  });
+
+  it("produces something MathText will actually typeset", () => {
+    const tpl = keyFor("\\pi", "area is ", 8);
+    const { value } = applyKey("area is ", 8, 8, tpl);
+    expect(value).toBe("area is \\(\\pi\\)");
+    expect(hasMath(value)).toBe(true);
+  });
 });
