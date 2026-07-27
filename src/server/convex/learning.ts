@@ -285,7 +285,11 @@ export const course = query({
       }
     }
 
-    return { course, path, levels: levelsWithLessons, nextCourse };
+    // a made-for-you course is a pile of things they asked for, not a
+    // syllabus - the page drops levels and sequencing when this is set
+    const mine = course.forClerkId != null;
+
+    return { course, path, levels: levelsWithLessons, nextCourse, mine };
   },
 });
 
