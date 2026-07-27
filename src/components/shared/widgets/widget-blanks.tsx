@@ -1,12 +1,17 @@
 "use client";
 
+import { LayoutGroup } from "motion/react";
 import { useState } from "react";
 
 import { MathText } from "#/components/shared/math-text";
-import { useTokenDrag } from "#/hooks/use-token-drag";
 import type { Pair } from "#/lib/lessons/schema";
+import { play } from "#/lib/sound";
+
+import { DraggableTile } from "./draggable-tile";
 
 type Segment = { kind: "text"; text: string } | { kind: "blank"; id: string };
+
+const BANK = "bank";
 
 export function WidgetBlanks({
   rows,
@@ -25,95 +30,123 @@ export function WidgetBlanks({
 
   const filling = (blankId: string) =>
     pairs.find((p) => p.right === blankId)?.left ?? null;
+  const seatOf = (tokenId: string) =>
+    pairs.find((p) => p.left === tokenId)?.right ?? null;
   const labelOf = (tokenId: string) =>
     bank.find((b) => b.id === tokenId)?.label ?? tokenId;
 
-  // tokens are not consumed here - the same tile can fill several blanks
-  const fill = (tokenId: string, blankId: string | null) => {
+  /**
+   * A tile is one thing, so it sits in one place. Landing on an occupied blank
+   * swaps when the tile came from another blank - the two trade seats - and
+   * sends the sitting tile home when it came from the bank.
+   */
+  const move = (tokenId: string, to: string | null) => {
     setHeld(null);
-    if (!blankId) return;
-    onChange([
-      ...pairs.filter((p) => p.right !== blankId),
-      { left: tokenId, right: blankId },
-    ]);
+    if (!to) return;
+    play(to === BANK ? "tap" : "drop");
+
+    const from = seatOf(tokenId);
+    const sitting = to === BANK ? null : filling(to);
+    if (sitting === tokenId) return;
+
+    const rest = pairs.filter((p) => p.left !== tokenId && p.right !== to);
+    const swapped = sitting && from ? [...rest, { left: sitting, right: from }] : rest;
+    onChange(to === BANK ? swapped : [...swapped, { left: tokenId, right: to }]);
   };
 
-  const { drag, handlers } = useTokenDrag({
-    onDrop: fill,
-    onTap: (id) => setHeld(held === id ? null : id),
-  });
+  const tap = (tokenId: string) => {
+    if (locked) return;
+    if (seatOf(tokenId)) return move(tokenId, BANK);
+    setHeld(held === tokenId ? null : tokenId);
+  };
 
   const tapBlank = (blankId: string) => {
     if (locked) return;
-    if (filling(blankId)) {
-      return onChange(pairs.filter((p) => p.right !== blankId));
-    }
-    if (held) fill(held, blankId);
+    const sitting = filling(blankId);
+    if (held) return move(held, blankId);
+    if (sitting) move(sitting, BANK);
   };
 
+  const loose = bank.filter((b) => !seatOf(b.id));
+  const tile = "rounded-xl border-2 border-b-4 px-3 py-2 font-bold";
+
   return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col items-center gap-4 rounded-3xl border-2 border-white/10 px-4 py-6">
-        {rows.map((row, ri) => (
-          <div key={ri} className="flex items-center gap-1 text-xl">
-            {row.map((seg, si) =>
-              seg.kind === "text" ? (
-                <MathText key={si}>{seg.text}</MathText>
-              ) : (
-                <button
-                  key={si}
-                  type="button"
-                  data-slot={seg.id}
-                  disabled={locked}
-                  onClick={() => tapBlank(seg.id)}
-                  className={`mx-1 min-w-12 rounded-lg border-2 px-2 py-1 text-base font-bold transition-colors ${
-                    filling(seg.id)
-                      ? "border-solid border-blue-500 bg-blue-500/20 text-white"
-                      : drag || held
-                        ? "border-dashed border-blue-400/70 bg-blue-500/5 text-blue-300"
-                        : "border-dashed border-white/25 text-transparent"
-                  }`}
-                >
-                  {filling(seg.id) ? (
-                    <MathText>{labelOf(filling(seg.id) as string)}</MathText>
-                  ) : (
-                    "?"
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        ))}
-      </div>
+    <LayoutGroup>
+      <div className="flex w-full flex-col gap-6">
+        <div className="flex flex-col items-center gap-4 rounded-3xl border-2 border-white/10 px-4 py-6">
+          {rows.map((row, ri) => (
+            <div key={ri} className="flex flex-wrap items-center justify-center gap-1 text-xl">
+              {row.map((seg, si) => {
+                if (seg.kind === "text") return <MathText key={si}>{seg.text}</MathText>;
 
-      <div className="flex flex-wrap justify-center gap-2 rounded-3xl bg-white/5 p-3">
-        {bank.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            disabled={locked}
-            {...handlers(b.id, !locked)}
-            className={`min-w-12 rounded-xl border-2 border-b-4 px-3 py-2 font-bold transition-colors ${
-              drag?.id === b.id
-                ? "border-white/15 bg-[#141412] opacity-30"
-                : held === b.id
-                  ? "border-blue-500 bg-blue-500/20 text-white"
-                  : "border-white/15 bg-[#141412] text-[#f5f4ef]/85"
-            }`}
-          >
-            <MathText>{b.label}</MathText>
-          </button>
-        ))}
-      </div>
-
-      {drag && (
-        <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-blue-500 bg-[#1c1c1a] px-3 py-2 font-bold text-white"
-          style={{ left: drag.x, top: drag.y }}
-        >
-          <MathText>{labelOf(drag.id)}</MathText>
+                const sitting = filling(seg.id);
+                return (
+                  <div
+                    key={si}
+                    data-slot={seg.id}
+                    onClick={() => tapBlank(seg.id)}
+                    className={`mx-1 grid max-w-full rounded-xl border-2 border-dashed transition-colors ${
+                      sitting
+                        ? "border-transparent"
+                        : held
+                          ? "border-blue-400/70 bg-blue-500/5"
+                          : "border-white/25"
+                    }`}
+                  >
+                    {/* every tile stacked in the one cell, hidden - the blank
+                        ends up as wide as the widest thing that could land in it */}
+                    {bank.map((b) => (
+                      <span
+                        key={b.id}
+                        aria-hidden
+                        className={`invisible col-start-1 row-start-1 ${tile}`}
+                      >
+                        <MathText>{b.label}</MathText>
+                      </span>
+                    ))}
+                    <span className="col-start-1 row-start-1 flex items-center justify-center">
+                      {sitting && (
+                        <DraggableTile
+                          id={sitting}
+                          label={labelOf(sitting)}
+                          armed={false}
+                          locked={locked}
+                          onDropAt={(to) => move(sitting, to)}
+                          onTap={() => tap(sitting)}
+                          className={`${tile} border-blue-500 border-b-blue-600 bg-blue-500/25 text-base text-white`}
+                        />
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
-      )}
-    </div>
+
+        {/* the bank is a drop target too, so a tile can always come home */}
+        <div
+          data-slot={BANK}
+          className="flex min-h-20 flex-wrap content-center justify-center gap-2 rounded-3xl bg-white/5 p-3"
+        >
+          {loose.map((b) => (
+            <DraggableTile
+              key={b.id}
+              id={b.id}
+              label={b.label}
+              armed={held === b.id}
+              locked={locked}
+              onDropAt={(to) => move(b.id, to)}
+              onTap={() => tap(b.id)}
+              className={`${tile} ${
+                held === b.id
+                  ? "border-blue-500 border-b-blue-600 bg-blue-500/25 text-white"
+                  : "border-white/15 border-b-white/25 bg-[#141412] text-[#f5f4ef]/85"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </LayoutGroup>
   );
 }
