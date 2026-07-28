@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 
-import { mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
 
 export const listMine = query({
   args: {},
@@ -71,5 +76,38 @@ export const remove = mutation({
 
     await ctx.db.delete(existing._id);
     return existing._id;
+  },
+});
+
+// identityKey is the full token identifier, which ends in the clerk subject
+export const forClerk = internalQuery({
+  args: { clerkId: v.string() },
+  returns: v.array(
+    v.object({
+      _id: v.id("pushSubscriptions"),
+      endpoint: v.string(),
+      p256dh: v.string(),
+      auth: v.string(),
+    }),
+  ),
+  handler: async (ctx, { clerkId }) => {
+    const all = await ctx.db.query("pushSubscriptions").collect();
+    return all
+      .filter((s) => s.identityKey.endsWith(clerkId))
+      .map((s) => ({
+        _id: s._id,
+        endpoint: s.endpoint,
+        p256dh: s.p256dh,
+        auth: s.auth,
+      }));
+  },
+});
+
+export const drop = internalMutation({
+  args: { id: v.id("pushSubscriptions") },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    await ctx.db.delete(id);
+    return null;
   },
 });
