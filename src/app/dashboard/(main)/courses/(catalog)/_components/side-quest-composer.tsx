@@ -2,25 +2,36 @@
 
 import { ChevronDown } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useQuery } from "convex/react";
 
 import { AskComposer } from "#/components/shared/ask-composer";
 import { CompanionOrb } from "#/components/shared/companion-orb";
+import { api } from "#/server/convex/_generated/api";
 
 export function SideQuestComposer() {
+  const job = useQuery(api.lessonJobs.mine, {});
+  const working = job?.status === "working";
+
   return (
     <section className="mx-auto w-full max-w-xl px-5 pt-4">
-      <div className="flex flex-col place-items-center items-center justify-center rounded-[2rem] border-2 bg-white/5 p-4">
-        <div className="flex flex-col items-center gap-3">
-          <CompanionOrb size={100} />
-          <p className="shimmer text-sm font-medium text-muted-foreground">
-            Try something different
-          </p>
-        </div>
+      {/* while it builds, the whole card is the animation - the orb and the
+          prompt to try something are what she's already doing */}
+      {working ? (
+        <AskComposer compact />
+      ) : (
+        <div className="flex flex-col place-items-center items-center justify-center rounded-[2rem] border-2 bg-white/5 p-4">
+          <div className="flex flex-col items-center gap-3">
+            <CompanionOrb size={100} />
+            <p className="shimmer text-sm font-medium text-muted-foreground">
+              Try something different
+            </p>
+          </div>
 
-        <div className="mt-3 w-full">
-          <AskComposer compact />
+          <div className="mt-3 w-full">
+            <AskComposer compact />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex w-full flex-col items-center justify-center pt-4">
         {[0, 1].map((i) => (
