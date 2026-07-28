@@ -85,6 +85,14 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
+      {/* above the bar, never below: the composer is pinned to the bottom, so
+          anything under it shoves the bar off its anchor */}
+      {(problem || err) && (
+        <p className="mb-2 px-4 text-center text-sm text-red-400">
+          {problem ?? err}
+        </p>
+      )}
+
       <div className="flex items-center gap-2 rounded-full border-2 border-white/10 bg-white/5 py-1.5 pl-5 pr-2">
         {/* she stands in for the search icon - it's her you're asking */}
         <CompanionOrb size={38} className="-ml-2 shrink-0" />
@@ -110,9 +118,6 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
 
-      {(problem || err) && (
-        <p className="mt-3 text-center text-sm text-red-400">{problem ?? err}</p>
-      )}
     </div>
   );
 }
