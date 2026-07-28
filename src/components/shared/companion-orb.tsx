@@ -43,17 +43,30 @@ export function CompanionOrb({
         strokeLinejoin="round"
         strokeLinecap="round"
       >
-        {/* ears: blunt triangles behind the head, drawn first */}
-        <path d="M20 47 L27 11 L48 33 Z" fill="#f7f3ea" />
-        <path d="M80 47 L73 11 L52 33 Z" fill="#f7f3ea" />
-        <path d="M26 42 L30 20 L41 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
-        <path d="M74 42 L70 20 L59 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
+        {/* ears: blunt triangles behind the head. the left one twitches on its
+            own clock, which is most of what stops her looking like a sticker */}
+        <g className="lyra-ear-l">
+          <path d="M20 47 L27 11 L48 33 Z" fill="#f7f3ea" />
+          <path d="M26 42 L30 20 L41 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
+        </g>
+        <g className="lyra-ear-r">
+          <path d="M80 47 L73 11 L52 33 Z" fill="#f7f3ea" />
+          <path d="M74 42 L70 20 L59 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
+        </g>
 
         {/* one rounded shape - no cheek taper, no chin */}
         <path
           d="M50 24C72 24 88 38 88 56C88 76 71 90 50 90C29 90 12 76 12 56C12 38 28 24 50 24Z"
           fill="#f7f3ea"
         />
+
+        {/* three marks between the ears - flat, graphic, enough to say tabby
+            without drawing fur */}
+        <g stroke="none" fill="#2a2721" opacity="0.16">
+          <path d="M50 30 L53 40 L50 43 L47 40 Z" />
+          <path d="M39 33 L43 41 L40 43 Z" />
+          <path d="M61 33 L57 41 L60 43 Z" />
+        </g>
 
         <g className="lyra-blink">
           <ellipse cx="35" cy="55" rx="11" ry="12" fill="#2a2721" strokeWidth="0" />
@@ -67,6 +80,12 @@ export function CompanionOrb({
               <circle cx="61" cy="50" r="3.6" fill="#fff" />
             </g>
           </g>
+        </g>
+
+        {/* warmth, and it survives being shrunk to 28px where detail won't */}
+        <g stroke="none" fill="#f0a8b8" opacity="0.5">
+          <ellipse cx="24" cy="66" rx="7" ry="4.5" />
+          <ellipse cx="76" cy="66" rx="7" ry="4.5" />
         </g>
 
         {/* nose and mouth as one drawn line, at full strength */}
@@ -88,6 +107,14 @@ export function CompanionOrb({
         </g>
       </g>
 
+      {/* a four-point twinkle by her ear, off most of the time. she's a
+          companion for figuring things out, so give her one idea */}
+      <path
+        className="lyra-spark"
+        d="M84 18 L86.4 24.6 L93 27 L86.4 29.4 L84 36 L81.6 29.4 L75 27 L81.6 24.6 Z"
+        fill="#a3e635"
+      />
+
       <style>{`
         @keyframes lyra-blink {
           0%, 90%, 100% { transform: scaleY(1); }
@@ -105,12 +132,26 @@ export function CompanionOrb({
           44%, 58% { transform: rotate(4deg); }
           74% { transform: rotate(-7deg); }
         }
+        @keyframes lyra-ear {
+          0%, 62%, 100% { transform: rotate(0deg); }
+          66% { transform: rotate(-9deg); }
+          70% { transform: rotate(3deg); }
+          74% { transform: rotate(0deg); }
+        }
+        @keyframes lyra-spark {
+          0%, 84%, 100% { opacity: 0; transform: scale(0.2) rotate(-25deg); }
+          89%, 93% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
         .lyra-blink { transform-origin: 50px 55px; animation: lyra-blink 3.5s ease-in-out infinite; }
         .lyra-glance { animation: lyra-glance 9s ease-in-out infinite; }
         .lyra-tilt { transform-origin: 50px 72px; animation: lyra-tilt 11s ease-in-out infinite; }
+        .lyra-ear-l { transform-origin: 34px 45px; animation: lyra-ear 7s ease-in-out infinite; }
+        .lyra-ear-r { transform-origin: 66px 45px; animation: lyra-ear 13s ease-in-out infinite; }
+        .lyra-spark { transform-origin: 84px 27px; animation: lyra-spark 8s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .lyra-blink, .lyra-glance, .lyra-tilt { animation: none; }
+          .lyra-blink, .lyra-glance, .lyra-tilt, .lyra-ear-l, .lyra-ear-r { animation: none; }
           .lyra-tilt { transform: rotate(-5deg); }
+          .lyra-spark { animation: none; opacity: 0; }
         }
       `}</style>
     </svg>
