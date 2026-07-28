@@ -11,7 +11,6 @@ import { useMemo, useState } from "react";
 
 import { courseIcon } from "#/lib/course-icons";
 import { AskComposer } from "#/components/shared/ask-composer";
-import { CompanionOrb } from "#/components/shared/companion-orb";
 import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
 
@@ -56,12 +55,7 @@ export default function HomeDashboard() {
         <aside className="flex flex-col gap-4">
           {/* same component, same job row - asking here and asking in the
               catalogue are the same act, and both show the same build */}
-          <div className="flex items-center gap-3">
-            <CompanionOrb size={44} />
-            <div className="min-w-0 flex-1">
-              <AskComposer compact />
-            </div>
-          </div>
+          <AskComposer compact />
 
           <div className="rounded-4xl border-2 border-white/10 p-6">
             <div className="flex items-center justify-between">

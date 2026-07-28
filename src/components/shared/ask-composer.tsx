@@ -1,11 +1,12 @@
 "use client";
 
-import { Notification03Icon, SearchIcon } from "@hugeicons/core-free-icons";
+import { Notification03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { CompanionOrb } from "#/components/shared/companion-orb";
 import { MODELS, ModelSwitch } from "#/components/shared/model-switch";
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
@@ -87,12 +88,8 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
   return (
     <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
       <div className="flex items-center gap-2 rounded-full border-2 border-white/10 bg-white/5 py-1.5 pl-5 pr-2">
-        <HugeiconsIcon
-          icon={SearchIcon}
-          size={22}
-          strokeWidth={2.2}
-          className="shrink-0 text-[#f5f4ef]/50"
-        />
+        {/* she stands in for the search icon - it's her you're asking */}
+        <CompanionOrb size={30} className="-ml-1 shrink-0" />
         <input
           value={want}
           onChange={(e) => setWant(e.target.value)}
