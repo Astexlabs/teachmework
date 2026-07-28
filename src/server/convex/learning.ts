@@ -570,6 +570,7 @@ export const sideQuests = query({
       _id: l._id,
       title: l.title,
       done: done.has(l._id),
+      madeAt: l._creationTime,
       href: `/courses/${course.slug}/lessons/${l._id}`,
     }));
   },
