@@ -89,7 +89,7 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
     <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
       <div className="flex items-center gap-2 rounded-full border-2 border-white/10 bg-white/5 py-1.5 pl-5 pr-2">
         {/* she stands in for the search icon - it's her you're asking */}
-        <CompanionOrb size={30} className="-ml-1 shrink-0" />
+        <CompanionOrb size={38} className="-ml-2 shrink-0" />
         <input
           value={want}
           onChange={(e) => setWant(e.target.value)}

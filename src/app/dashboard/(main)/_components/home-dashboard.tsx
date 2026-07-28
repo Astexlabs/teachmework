@@ -79,8 +79,10 @@ export default function HomeDashboard() {
                 it up
               </p>
             )}
+            {/* the last five, today on the right - a full week of mostly empty
+                circles reads as a scoreboard you're losing */}
             <div className="mt-5 flex justify-between">
-              {data.weekDays.map((d, i) => (
+              {data.weekDays.slice(-5).map((d, i) => (
                 <div key={i} className="flex flex-col items-center gap-2">
                   <div
                     className={`flex size-9 items-center justify-center rounded-full border-2 transition-colors ${
