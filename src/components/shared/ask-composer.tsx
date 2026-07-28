@@ -57,11 +57,22 @@ export function AskComposer({
     router.push(`/courses/${job.courseSlug}/lessons/${job.lessonId}`);
   }
 
+  // grown by hand rather than in an effect: the height follows the text, and
+  // the text only ever changes somewhere we already are. auto first, so it
+  // shrinks back when a line is deleted rather than only ever growing.
+  const write = (next: string) => {
+    setWant(next);
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  };
+
   const ask = async () => {
     const request = want.trim();
     if (!request || working) return;
     setErr(null);
-    setWant("");
+    write("");
 
     try {
       if (mode === "chat") {
@@ -74,7 +85,7 @@ export function AskComposer({
       await start({ request, notify: push.state === "on", mode });
       play("select");
     } catch (e) {
-      setWant(request);
+      write(request);
       setErr(e instanceof Error ? e.message : "couldn't start that one");
     }
   };
@@ -145,7 +156,7 @@ export function AskComposer({
         <textarea
           ref={box}
           value={want}
-          onChange={(e) => setWant(e.target.value)}
+          onChange={(e) => write(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -158,7 +169,7 @@ export function AskComposer({
               ? "What do u wanna learn?"
               : MODES[mode].placeholder
           }
-          className="max-h-40 min-h-7 w-full resize-none bg-transparent leading-relaxed outline-none placeholder:text-[#f5f4ef]/40"
+          className="max-h-40 min-h-7 w-full resize-none overflow-y-auto bg-transparent leading-relaxed outline-none placeholder:text-[#f5f4ef]/40"
         />
 
         <div className="flex items-center gap-2">
