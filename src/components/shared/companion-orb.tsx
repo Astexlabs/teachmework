@@ -3,11 +3,13 @@
 import { cn } from "#/lib/utils";
 
 /**
- * The companion, drawn after Lyra: white fur, tall pink-lined ears, the tabby
- * smudge between them, and those big dark eyes. Shaded with radial gradients so
- * it has volume rather than reading as a flat icon. She blinks, glances about
- * and tilts her head on her own, on mismatched timings so the loops never
- * visibly line up.
+ * The companion, drawn as an illustration rather than a cat: flat fills, one
+ * weight of outline, and shapes simple enough to read at 28px. No gradients -
+ * they were doing volume and shading, which is what made her look like a render
+ * of a cat instead of a drawing of one.
+ *
+ * She blinks, glances about and tilts her head on her own, on mismatched
+ * timings so the loops never visibly line up.
  */
 export function CompanionOrb({
   size = 56,
@@ -25,87 +27,64 @@ export function CompanionOrb({
   const face = (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
       <defs>
-        <radialGradient id="lyra-fur" cx="0.36" cy="0.26" r="0.9">
-          <stop offset="0%" stopColor="#fffefb" />
-          <stop offset="55%" stopColor="#f4efe4" />
-          <stop offset="100%" stopColor="#d8d0c2" />
-        </radialGradient>
-        <radialGradient id="lyra-ear" cx="0.5" cy="0.75" r="0.75">
-          <stop offset="0%" stopColor="#f5bcc7" />
-          <stop offset="100%" stopColor="#dc93a4" />
-        </radialGradient>
-        <radialGradient id="lyra-eye" cx="0.36" cy="0.3" r="0.85">
-          <stop offset="0%" stopColor="#5c5a53" />
-          <stop offset="45%" stopColor="#23221c" />
-          <stop offset="100%" stopColor="#080807" />
-        </radialGradient>
         <clipPath id="lyra-eye-l">
-          <ellipse cx="35" cy="57" rx="12.5" ry="13.5" />
+          <ellipse cx="35" cy="55" rx="11" ry="12" />
         </clipPath>
         <clipPath id="lyra-eye-r">
-          <ellipse cx="65" cy="57" rx="12.5" ry="13.5" />
+          <ellipse cx="65" cy="55" rx="11" ry="12" />
         </clipPath>
       </defs>
 
-      <g className="lyra-tilt">
-        {/* tall upright ears, angled out, drawn behind the head */}
-        <path d="M19 48 L26 6 L47 35 Z" fill="url(#lyra-fur)" />
-        <path d="M24 43 L28 16 L41 35 Z" fill="url(#lyra-ear)" />
-        <path d="M81 48 L74 6 L53 35 Z" fill="url(#lyra-fur)" />
-        <path d="M76 43 L72 16 L59 35 Z" fill="url(#lyra-ear)" />
+      {/* one outline weight over flat fills - the whole look in two rules */}
+      <g
+        className="lyra-tilt"
+        stroke="#2a2721"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        {/* ears: blunt triangles behind the head, drawn first */}
+        <path d="M20 47 L27 11 L48 33 Z" fill="#f7f3ea" />
+        <path d="M80 47 L73 11 L52 33 Z" fill="#f7f3ea" />
+        <path d="M26 42 L30 20 L41 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
+        <path d="M74 42 L70 20 L59 33 Z" fill="#f0a8b8" strokeWidth="2.4" />
 
-        {/* wide cheeks tapering to a small chin */}
+        {/* one rounded shape - no cheek taper, no chin */}
         <path
-          d="M50 23C70 23 85 34 87 53C89 72 74 91 50 91C26 91 11 72 13 53C15 34 30 23 50 23Z"
-          fill="url(#lyra-fur)"
+          d="M50 24C72 24 88 38 88 56C88 76 71 90 50 90C29 90 12 76 12 56C12 38 28 24 50 24Z"
+          fill="#f7f3ea"
         />
 
-        {/* the tabby smudge she has between the ears */}
-        <g fill="#a08d70" opacity="0.5">
-          <path d="M44 30C46 26 49 25 50 28C51 31 49 34 46 35Z" />
-          <path d="M54 29C57 26 60 27 60 30C60 33 57 35 54 34Z" />
-          <path d="M49 36C52 34 56 35 56 37C56 39 52 40 49 39Z" />
-        </g>
-
-        <ellipse cx="41" cy="36" rx="19" ry="9" fill="#fff" opacity="0.35" />
-
         <g className="lyra-blink">
-          <ellipse cx="35" cy="57" rx="12.5" ry="13.5" fill="url(#lyra-eye)" />
-          <ellipse cx="65" cy="57" rx="12.5" ry="13.5" fill="url(#lyra-eye)" />
-          <g className="lyra-glance">
+          <ellipse cx="35" cy="55" rx="11" ry="12" fill="#2a2721" strokeWidth="0" />
+          <ellipse cx="65" cy="55" rx="11" ry="12" fill="#2a2721" strokeWidth="0" />
+          {/* a single hard dot each - two highlights read as a lens */}
+          <g className="lyra-glance" strokeWidth="0">
             <g clipPath="url(#lyra-eye-l)">
-              <circle cx="31" cy="51" r="4.2" fill="#fff" opacity="0.96" />
-              <circle cx="40" cy="63" r="1.9" fill="#fff" opacity="0.35" />
+              <circle cx="31" cy="50" r="3.6" fill="#fff" />
             </g>
             <g clipPath="url(#lyra-eye-r)">
-              <circle cx="61" cy="51" r="4.2" fill="#fff" opacity="0.96" />
-              <circle cx="70" cy="63" r="1.9" fill="#fff" opacity="0.35" />
+              <circle cx="61" cy="50" r="3.6" fill="#fff" />
             </g>
           </g>
         </g>
 
+        {/* nose and mouth as one drawn line, at full strength */}
         <path
-          d="M45.5 72C45.5 70.2 54.5 70.2 54.5 72C54.5 74.6 51.6 76.6 50 76.6C48.4 76.6 45.5 74.6 45.5 72Z"
-          fill="#eda6b4"
+          d="M45.5 70C45.5 68.4 54.5 68.4 54.5 70C54.5 72.4 51.6 74.4 50 74.4C48.4 74.4 45.5 72.4 45.5 70Z"
+          fill="#f0a8b8"
+          strokeWidth="2.4"
         />
         <path
-          d="M50 76.6V79.4M50 79.4C50 82 46.2 83.2 43.4 81.4M50 79.4C50 82 53.8 83.2 56.6 81.4"
-          stroke="#23221c"
-          strokeWidth="2.2"
-          strokeLinecap="round"
+          d="M50 74.4V77.5M50 77.5C50 80.4 45.8 81.6 43 79.5M50 77.5C50 80.4 54.2 81.6 57 79.5"
+          strokeWidth="2.6"
           fill="none"
-          opacity="0.5"
         />
 
-        <g
-          stroke="#fffdf8"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          opacity="0.75"
-          fill="none"
-        >
-          <path d="M22 70L4 66M23 76L6 77M25 81L10 87" />
-          <path d="M78 70L96 66M77 76L94 77M75 81L90 87" />
+        {/* short, on the cheek - long ones vanish against a dark background */}
+        <g strokeWidth="2.2" opacity="0.35" fill="none">
+          <path d="M17 60H27M18 68H28" />
+          <path d="M83 60H73M82 68H72" />
         </g>
       </g>
 
@@ -126,7 +105,7 @@ export function CompanionOrb({
           44%, 58% { transform: rotate(4deg); }
           74% { transform: rotate(-7deg); }
         }
-        .lyra-blink { transform-origin: 50px 57px; animation: lyra-blink 3.5s ease-in-out infinite; }
+        .lyra-blink { transform-origin: 50px 55px; animation: lyra-blink 3.5s ease-in-out infinite; }
         .lyra-glance { animation: lyra-glance 9s ease-in-out infinite; }
         .lyra-tilt { transform-origin: 50px 72px; animation: lyra-tilt 11s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
