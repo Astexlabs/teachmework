@@ -143,12 +143,13 @@ describe("cues", () => {
     expect(Math.sign(there)).toBe(-Math.sign(backAgain));
   });
 
-  // fires on every single interaction, so it has to get out of the way
-  it("keeps tap the shortest thing there is", () => {
-    const tap = CUES.tap[0];
-    for (const [name, notes] of every) {
-      if (name === "tap") continue;
-      expect(tap.len, name).toBeLessThanOrEqual(Math.max(...notes.map((x) => x.len)));
+  // fires on every single interaction, so it has to get out of the way. which
+  // of the short ones is shortest is a taste call - being short is not
+  it("keeps the every-tap cues short and quiet", () => {
+    for (const name of ["tap", "select", "drop"] as const) {
+      const notes = CUES[name];
+      expect(Math.max(...notes.map((x) => x.delay + x.len)), name).toBeLessThan(0.5);
+      expect(Math.max(...notes.map((x) => x.gain)), name).toBeLessThanOrEqual(0.16);
     }
   });
 
