@@ -1,5 +1,7 @@
 "use client";
 
+import { useBareScreen } from "#/hooks/use-bare-screen";
+
 import { api } from "#/server/convex/_generated/api";
 import {
   Book01Icon,
@@ -33,9 +35,12 @@ export function DashboardHeader({
   center?: React.ReactNode;
   showMenu?: boolean;
 } = {}) {
+  const bare = useBareScreen();
   const [now] = useState(() => Date.now());
   const stats = useQuery(api.learning.stats, { now });
   const pathname = usePathname();
+
+  if (bare) return null;
 
   if (
     !left &&
@@ -51,7 +56,7 @@ export function DashboardHeader({
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-3 lg:px-12 sticky top-0 bg-background z-50">
+    <header className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-2 lg:px-12 sticky top-0 bg-background z-50">
       <div className="flex items-center gap-8">
         {left ?? (
           <>
@@ -111,7 +116,7 @@ export function DashboardHeader({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="flex size-14 items-center justify-center rounded-3xl border-2 border-white/15 transition-colors hover:bg-white/5"
+                className="flex size-14 items-center justify-center rounded-3xl transition-colors hover:bg-white/5"
               >
                 <HugeiconsIcon icon={Menu01Icon} size={26} />
                 <span className="sr-only">Menu</span>

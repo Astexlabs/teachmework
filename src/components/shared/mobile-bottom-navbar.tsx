@@ -11,6 +11,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { usePathname, useRouter } from "next/navigation";
+
+import { useBareScreen } from "#/hooks/use-bare-screen";
 import { useState } from "react";
 
 type Tab = { title: string; href: string; icon: typeof Home01Icon };
@@ -26,12 +28,15 @@ const MAX_VISIBLE = 3;
 const EASE = "cubic-bezier(0.65,0,0.35,1)";
 
 const MobileBottomNavbar = () => {
+  const bare = useBareScreen();
+
   const pathname = usePathname();
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
 
   // course detail screen has its own header/scroll chrome - the floating
   // nav just eats space there, so hide it (catalog list keeps it)
+  if (bare) return null;
   if (pathname.startsWith("/courses/")) return null;
 
   const isActive = (href: string) =>

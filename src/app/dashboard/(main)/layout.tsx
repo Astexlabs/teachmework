@@ -1,9 +1,17 @@
+import { Suspense } from "react";
+
 import { DashboardHeader } from "#/components/shared/dashboard-header";
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+export default function MainLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <>
-      <DashboardHeader />
+      <Suspense>
+        <DashboardHeader />
+      </Suspense>
       {children}
     </>
   );
