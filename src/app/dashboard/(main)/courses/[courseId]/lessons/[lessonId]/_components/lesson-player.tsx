@@ -229,11 +229,11 @@ export function LessonPlayer({
     }
   };
 
+  // their answer stays put - it's nearly right more often than not, and
+  // wiping it makes them redo the parts they already had
   const retry = () => {
-    if (!widget) return;
     setVerdict(null);
     setShowWhy(false);
-    setResponses({ ...responses, [slide._id]: emptyResponse(widget) });
   };
 
   return (
