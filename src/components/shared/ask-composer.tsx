@@ -1,12 +1,11 @@
 "use client";
 
-import { Notification03Icon } from "@hugeicons/core-free-icons";
+import { ArrowUp02Icon, Notification03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { CompanionOrb } from "#/components/shared/companion-orb";
 import { ComposerModes, MODES, type AskMode } from "#/components/shared/composer-modes";
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
@@ -44,7 +43,7 @@ export function AskComposer({
 
   const [want, setWant] = useState("");
   const [mode, setMode] = useState<AskMode>("chat");
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const working = job?.status === "working";
@@ -117,10 +116,6 @@ export function AskComposer({
 
   return (
     <div className={wrap}>
-      {modes && mode === "chat" && !want && (
-        <ComposerModes mode={mode} onPick={setMode} />
-      )}
-
       {/* above the bar, never below: the composer is pinned to the bottom, so
           anything under it shoves the bar off its anchor */}
       {(problem || err) && (
@@ -129,37 +124,43 @@ export function AskComposer({
         </p>
       )}
 
-      <div className="flex items-center gap-2 rounded-full border-2 border-white/10 bg-white/5 py-1.5 pl-5 pr-2">
-        {mode === "chat" ? (
-          <CompanionOrb size={38} className="-ml-2 shrink-0" />
-        ) : (
-          <ComposerModes mode={mode} onPick={setMode} />
-        )}
-        <input
+      {/* the writing gets the full width; everything else sits under it, where
+          it can't squeeze the one part they're actually using */}
+      <div className="flex flex-col gap-2 rounded-3xl border-2 border-white/10 bg-white/5 px-4 py-3">
+        <textarea
           ref={box}
           value={want}
           onChange={(e) => setWant(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               void ask();
             }
           }}
+          rows={1}
           placeholder={
             mode === "chat"
               ? "What do you want to learn?"
               : MODES[mode].placeholder
           }
-          className="min-w-0 flex-1 bg-transparent font-semibold outline-none placeholder:text-[#f5f4ef]/40"
+          className="max-h-40 min-h-7 w-full resize-none bg-transparent leading-relaxed outline-none placeholder:text-[#f5f4ef]/40"
         />
-        <button
-          type="button"
-          onClick={() => void ask()}
-          disabled={!want.trim()}
-          className="flex h-10 shrink-0 items-center rounded-full bg-primary px-5 font-semibold text-[#141412] transition-opacity disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
-        >
-          {mode === "chat" ? "Ask" : "Make it"}
-        </button>
+
+        <div className="flex items-center gap-2">
+          {/* the compact one sits in a narrow column - two mode buttons and a
+              send button don't fit next to each other there */}
+          {modes && <ComposerModes mode={mode} onPick={setMode} />}
+
+          <button
+            type="button"
+            onClick={() => void ask()}
+            disabled={!want.trim()}
+            aria-label={mode === "chat" ? "Ask" : "Make it"}
+            className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[#141412] transition-opacity disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
+          >
+            <HugeiconsIcon icon={ArrowUp02Icon} size={20} strokeWidth={2.8} />
+          </button>
+        </div>
       </div>
     </div>
   );
