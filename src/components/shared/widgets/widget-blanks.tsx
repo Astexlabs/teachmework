@@ -28,10 +28,12 @@ export function WidgetBlanks({
 }) {
   const [held, setHeld] = useState<string | null>(null);
 
+  // a pair is (the gap, what fills it) - the order the grader and the model
+  // both use. reporting it the other way round fails every right answer.
   const filling = (blankId: string) =>
-    pairs.find((p) => p.right === blankId)?.left ?? null;
+    pairs.find((p) => p.left === blankId)?.right ?? null;
   const seatOf = (tokenId: string) =>
-    pairs.find((p) => p.left === tokenId)?.right ?? null;
+    pairs.find((p) => p.right === tokenId)?.left ?? null;
   const labelOf = (tokenId: string) =>
     bank.find((b) => b.id === tokenId)?.label ?? tokenId;
 
@@ -49,9 +51,9 @@ export function WidgetBlanks({
     const sitting = to === BANK ? null : filling(to);
     if (sitting === tokenId) return;
 
-    const rest = pairs.filter((p) => p.left !== tokenId && p.right !== to);
-    const swapped = sitting && from ? [...rest, { left: sitting, right: from }] : rest;
-    onChange(to === BANK ? swapped : [...swapped, { left: tokenId, right: to }]);
+    const rest = pairs.filter((p) => p.right !== tokenId && p.left !== to);
+    const swapped = sitting && from ? [...rest, { left: from, right: sitting }] : rest;
+    onChange(to === BANK ? swapped : [...swapped, { left: to, right: tokenId }]);
   };
 
   const tap = (tokenId: string) => {
