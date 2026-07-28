@@ -4,8 +4,9 @@ import { Notification03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { AskSuggestions } from "#/components/shared/ask-suggestions";
 import { CompanionOrb } from "#/components/shared/companion-orb";
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
@@ -26,6 +27,7 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
 
   const [want, setWant] = useState("");
+  const box = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const working = job?.status === "working";
@@ -85,6 +87,15 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
+      {!compact && !want && (
+        <AskSuggestions
+          onPick={(starter) => {
+            setWant(starter);
+            box.current?.focus();
+          }}
+        />
+      )}
+
       {/* above the bar, never below: the composer is pinned to the bottom, so
           anything under it shoves the bar off its anchor */}
       {(problem || err) && (
@@ -97,6 +108,7 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
         {/* she stands in for the search icon - it's her you're asking */}
         <CompanionOrb size={38} className="-ml-2 shrink-0" />
         <input
+          ref={box}
           value={want}
           onChange={(e) => setWant(e.target.value)}
           onKeyDown={(e) => {
