@@ -8,14 +8,18 @@
  * @module
  */
 
+import type * as chat from "../chat.js";
+import type * as chatGen from "../chatGen.js";
 import type * as comments from "../comments.js";
 import type * as courses from "../courses.js";
 import type * as learnerProfiles from "../learnerProfiles.js";
 import type * as learning from "../learning.js";
 import type * as lessonGen from "../lessonGen.js";
 import type * as lessonGenWrite from "../lessonGenWrite.js";
+import type * as lessonJobs from "../lessonJobs.js";
 import type * as lessons from "../lessons.js";
 import type * as progress from "../progress.js";
+import type * as push from "../push.js";
 import type * as pushSubscriptions from "../pushSubscriptions.js";
 import type * as seed from "../seed.js";
 import type * as seedLearning from "../seedLearning.js";
@@ -28,14 +32,18 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  chat: typeof chat;
+  chatGen: typeof chatGen;
   comments: typeof comments;
   courses: typeof courses;
   learnerProfiles: typeof learnerProfiles;
   learning: typeof learning;
   lessonGen: typeof lessonGen;
   lessonGenWrite: typeof lessonGenWrite;
+  lessonJobs: typeof lessonJobs;
   lessons: typeof lessons;
   progress: typeof progress;
+  push: typeof push;
   pushSubscriptions: typeof pushSubscriptions;
   seed: typeof seed;
   seedLearning: typeof seedLearning;

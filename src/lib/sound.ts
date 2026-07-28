@@ -119,7 +119,9 @@ export const CUES: Record<Cue, Note[]> = {
   // a real note, low enough to feel like a button rather than a chime
   select: [n(-3, 0, { len: 0.42, gain: 0.12, drop: 0.6 })],
   // something set down: lower, woodier, a touch of pitch fall
-  drop: [n(-12, 0, { len: 0.26, gain: 0.15, timbre: "wood", drop: 3 })],
+  drop: [
+    n(-16, 0, { len: 0.06, gain: 0.15, timbre: "wood", drop: 0.1, bend: -26 }),
+  ],
   // a rising third and fifth, struck not swept - the yes everyone knows
   correct: [
     n(0, 0, { len: 0.5, gain: 0.12 }),
@@ -132,8 +134,8 @@ export const CUES: Record<Cue, Note[]> = {
     n(-12, 0.085, { len: 0.7, gain: 0.14, timbre: "felt" }),
   ],
   // pitch does the travelling
-  swipe: [n(-16, 0, { len: 0.1618, gain: 0.07, timbre: "air", bend: -9 })],
-  back: [n(-19, 0, { len: 0.3, gain: 0.07, timbre: "air", bend: 6 })],
+  swipe: [n(-19, 0, { len: 0.1618, gain: 0.07, timbre: "air", bend: -3 })],
+  back: [n(-19, 0, { len: 0.1, gain: 0.07, timbre: "air", bend: 1 })],
   // glass, so she reads as a different voice from the lesson itself
   companion: [
     n(7, 0, { len: 1.1, gain: 0.1, timbre: "glass" }),

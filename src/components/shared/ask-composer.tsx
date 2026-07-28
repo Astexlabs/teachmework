@@ -6,27 +6,44 @@ import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { AskSuggestions } from "#/components/shared/ask-suggestions";
 import { CompanionOrb } from "#/components/shared/companion-orb";
+import { ComposerModes, MODES, type AskMode } from "#/components/shared/composer-modes";
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
 import { play } from "#/lib/sound";
 import { api } from "#/server/convex/_generated/api";
+import { Id } from "#/server/convex/_generated/dataModel";
 
 /**
- * The one way to ask for a lesson, on the home screen and in the catalogue.
- * Neither owns the state - the job row in convex does, so both show the same
- * build, and a refresh mid-build rejoins it rather than losing it.
+ * The one way to ask, on the home screen, in the catalogue and on /learn.
+ *
+ * Chat sends a message and the reply arrives in the thread. A lesson or a test
+ * is a job instead - it takes long enough that the browser can't be the thing
+ * holding it, so convex owns that state and both surfaces watch the same row.
  */
-export function AskComposer({ compact = false }: { compact?: boolean }) {
+export function AskComposer({
+  compact = false,
+  modes = false,
+  chatId,
+  onChatStarted,
+  onSending,
+}: {
+  compact?: boolean;
+  modes?: boolean;
+  chatId?: Id<"learningChats"> | null;
+  onChatStarted?: (id: Id<"learningChats">) => void;
+  onSending?: () => void;
+}) {
   const job = useQuery(api.lessonJobs.mine, {});
   const start = useMutation(api.lessonJobs.start);
   const dismiss = useMutation(api.lessonJobs.dismiss);
   const setNotify = useMutation(api.lessonJobs.setNotify);
+  const sendChat = useMutation(api.chat.send);
   const push = usePushOptin();
   const router = useRouter();
 
   const [want, setWant] = useState("");
+  const [mode, setMode] = useState<AskMode>("chat");
   const box = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -45,11 +62,20 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
     const request = want.trim();
     if (!request || working) return;
     setErr(null);
+    setWant("");
+
     try {
-      await start({ request, notify: push.state === "on" });
-      setWant("");
+      if (mode === "chat") {
+        onSending?.();
+        play("select");
+        const id = await sendChat({ chatId: chatId ?? undefined, message: request });
+        onChatStarted?.(id);
+        return;
+      }
+      await start({ request, notify: push.state === "on", mode });
       play("select");
     } catch (e) {
+      setWant(request);
       setErr(e instanceof Error ? e.message : "couldn't start that one");
     }
   };
@@ -59,9 +85,13 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
     if (ok && job) await setNotify({ jobId: job._id, notify: true });
   };
 
+  const wrap = compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4";
+
+  // only a build gets the glow - a chat reply is a few seconds and shows up as
+  // a message, which is its own progress
   if (working) {
     return (
-      <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
+      <div className={wrap}>
         <WorkingGlow on request={job.request} />
 
         {push.state !== "unsupported" && (
@@ -86,14 +116,9 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
   const problem = job?.status === "failed" ? job.problem : null;
 
   return (
-    <div className={compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4"}>
-      {!compact && !want && (
-        <AskSuggestions
-          onPick={(starter) => {
-            setWant(starter);
-            box.current?.focus();
-          }}
-        />
+    <div className={wrap}>
+      {modes && mode === "chat" && !want && (
+        <ComposerModes mode={mode} onPick={setMode} />
       )}
 
       {/* above the bar, never below: the composer is pinned to the bottom, so
@@ -105,8 +130,11 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
       )}
 
       <div className="flex items-center gap-2 rounded-full border-2 border-white/10 bg-white/5 py-1.5 pl-5 pr-2">
-        {/* she stands in for the search icon - it's her you're asking */}
-        <CompanionOrb size={38} className="-ml-2 shrink-0" />
+        {mode === "chat" ? (
+          <CompanionOrb size={38} className="-ml-2 shrink-0" />
+        ) : (
+          <ComposerModes mode={mode} onPick={setMode} />
+        )}
         <input
           ref={box}
           value={want}
@@ -117,7 +145,11 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
               void ask();
             }
           }}
-          placeholder="What do you want to learn?"
+          placeholder={
+            mode === "chat"
+              ? "What do you want to learn?"
+              : MODES[mode].placeholder
+          }
           className="min-w-0 flex-1 bg-transparent font-semibold outline-none placeholder:text-[#f5f4ef]/40"
         />
         <button
@@ -126,10 +158,9 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
           disabled={!want.trim()}
           className="flex h-10 shrink-0 items-center rounded-full bg-primary px-5 font-semibold text-[#141412] transition-opacity disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
         >
-          Ask
+          {mode === "chat" ? "Ask" : "Make it"}
         </button>
       </div>
-
     </div>
   );
 }
