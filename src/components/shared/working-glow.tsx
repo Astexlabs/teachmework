@@ -46,24 +46,10 @@ export function WorkingGlow({ on, request }: { on: boolean; request: string }) {
 
   return (
     <div className="relative w-full overflow-hidden rounded-[1.75rem] bg-black/35 px-5 py-6">
-      {/* three lights of different sizes and speeds drifting under the surface.
-          one sweep reads as a loading bar; three reads as something alive */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden>
-        <span className="drift drift-a absolute -top-10 left-0 size-40 rounded-full bg-primary/25 blur-3xl" />
-        <span className="drift drift-b absolute -bottom-12 left-1/3 size-32 rounded-full bg-sky-400/20 blur-3xl" />
-        <span className="drift drift-c absolute -top-6 right-0 size-28 rounded-full bg-fuchsia-400/15 blur-3xl" />
+      {/* one light sweeping under the surface */}
+      <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden>
+        <div className="working-sweep absolute -inset-y-8 -left-1/3 w-1/3 bg-[radial-gradient(ellipse_at_center,var(--color-primary)_0%,transparent_70%)] blur-2xl" />
       </div>
-
-      {/* a faint grid, so the lights look like they're behind something */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        aria-hidden
-        style={{
-          backgroundImage:
-            "linear-gradient(#f5f4ef 1px, transparent 1px), linear-gradient(90deg, #f5f4ef 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
-      />
 
       <div className="relative flex flex-col items-center gap-4 text-center">
         <div className="orbit relative flex size-16 items-center justify-center">
@@ -93,21 +79,11 @@ export function WorkingGlow({ on, request }: { on: boolean; request: string }) {
       </div>
 
       <style jsx global>{`
-        @keyframes drift-a {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          50% { transform: translate(70px, 22px) scale(1.25); }
+        @keyframes working-sweep {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(400%); }
         }
-        @keyframes drift-b {
-          0%, 100% { transform: translate(0, 0) scale(1.1); }
-          50% { transform: translate(-60px, -26px) scale(0.85); }
-        }
-        @keyframes drift-c {
-          0%, 100% { transform: translate(0, 0) scale(0.9); }
-          50% { transform: translate(-40px, 30px) scale(1.2); }
-        }
-        .drift-a { animation: drift-a 7s ease-in-out infinite; }
-        .drift-b { animation: drift-b 9s ease-in-out infinite; }
-        .drift-c { animation: drift-c 11s ease-in-out infinite; }
+        .working-sweep { animation: working-sweep 2.6s ease-in-out infinite; }
         @keyframes orbit-spin { to { transform: rotate(360deg); } }
         .spin { animation: orbit-spin 14s linear infinite; }
         @keyframes dot-bob {
@@ -121,7 +97,7 @@ export function WorkingGlow({ on, request }: { on: boolean; request: string }) {
         }
         .beat { animation: beat-in 0.45s ease-out; }
         @media (prefers-reduced-motion: reduce) {
-          .drift-a, .drift-b, .drift-c, .spin, .dot, .beat { animation: none; }
+          .working-sweep, .spin, .dot, .beat { animation: none; }
         }
       `}</style>
     </div>
