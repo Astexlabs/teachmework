@@ -84,7 +84,7 @@ export function AskComposer({
     if (ok && job) await setNotify({ jobId: job._id, notify: true });
   };
 
-  const wrap = compact ? "w-full" : "mx-auto w-full max-w-2xl px-5 pt-4";
+  const wrap = compact ? "w-full" : "mx-auto w-full max-w-2xl px-2 pt-4";
 
   // only a build gets the glow - a chat reply is a few seconds and shows up as
   // a message, which is its own progress
@@ -130,7 +130,18 @@ export function AskComposer({
 
       {/* the writing gets the full width; everything else sits under it, where
           it can't squeeze the one part they're actually using */}
-      <div className="flex flex-col gap-2 rounded-3xl border-2 border-white/10 bg-white/5 px-4 py-3">
+      <div
+        onPointerDown={(e) => {
+          // anything with its own job keeps it; the rest of the box is just
+          // more room to start typing in
+          if ((e.target as HTMLElement).closest("button, a, input, textarea")) {
+            return;
+          }
+          e.preventDefault();
+          box.current?.focus();
+        }}
+        className="flex cursor-text flex-col gap-2 rounded-3xl border-2 border-white/10 bg-white/5 px-4 py-3"
+      >
         <textarea
           ref={box}
           value={want}
