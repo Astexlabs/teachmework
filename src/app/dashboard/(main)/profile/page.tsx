@@ -1,10 +1,11 @@
-import { SignOutButton } from "@clerk/nextjs";
 import { currentUser } from "@clerk/nextjs/server";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { SignOut } from "./_components/sign-out";
 
 export default async function ProfilePage() {
   const user = await currentUser();
@@ -42,14 +43,7 @@ export default async function ProfilePage() {
         <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={2.4} />
       </Link>
 
-      <SignOutButton redirectUrl="/sign-in">
-        <button
-          type="button"
-          className="mt-3 w-full rounded-2xl px-4 py-4 text-left font-medium text-red-400 transition-colors hover:bg-white/5"
-        >
-          Sign out
-        </button>
-      </SignOutButton>
+      <SignOut />
     </div>
   );
 }
