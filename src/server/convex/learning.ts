@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import { gradeSlide } from "../../lib/lessons/grade";
+import { scorePaper } from "../../lib/lessons/score";
 import {
   figure,
   slideBody,
@@ -413,6 +414,8 @@ export const submitSlide = mutation({
     correct: v.boolean(),
     xp: v.number(),
     explanation: v.union(v.string(), v.null()),
+    // true means the answer was recorded and nothing above it is meaningful
+    sealed: v.boolean(),
   }),
   handler: async (ctx, { slideId, response }) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -427,6 +430,12 @@ export const submitSlide = mutation({
     const grader = slide.grader;
     const correct = gradeSlide(slide.body.widget, grader.answer, response);
 
+    // a paper tells you nothing until it's handed in - not whether you got it
+    // right, not the explanation, and hiding it in the client would still put
+    // the answer key on the wire
+    const lesson = await ctx.db.get(slide.lessonId);
+    const sealed = lesson?.kind === "test";
+
     const prior = await ctx.db
       .query("learningAttempts")
       .withIndex("by_clerk_slide", (q) =>
@@ -435,8 +444,9 @@ export const submitSlide = mutation({
       .collect();
 
     // first try only - the explanation goes out on a miss too, so paying for a
-    // later correct answer would be paying for a hint
-    const xp = correct && prior.length === 0 ? grader.xp : 0;
+    // later correct answer would be paying for a hint. a test scores at the
+    // end instead, so nothing is awarded per question.
+    const xp = !sealed && correct && prior.length === 0 ? grader.xp : 0;
 
     await ctx.db.insert("learningAttempts", {
       clerkId: identity.subject,
@@ -459,7 +469,73 @@ export const submitSlide = mutation({
       await ctx.db.patch(lastAdapt._id, { solvedAfter: correct });
     }
 
-    return { correct, xp, explanation: grader.explanation ?? null };
+    if (sealed) return { correct: false, xp: 0, explanation: null, sealed: true };
+    return { correct, xp, explanation: grader.explanation ?? null, sealed: false };
+  },
+});
+
+/**
+ * The marked paper. This is the only place a test's answers are ever returned,
+ * and only once it has been handed in - before that it gives back nothing.
+ */
+export const testResults = query({
+  args: { lessonId: v.id("learningLessons") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      right: v.number(),
+      total: v.number(),
+      percent: v.number(),
+      marks: v.array(
+        v.object({
+          slideId: v.id("learningSlides"),
+          prompt: v.string(),
+          correct: v.boolean(),
+          explanation: v.union(v.string(), v.null()),
+        }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { lessonId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+
+    const lesson = await ctx.db.get(lessonId);
+    if (lesson?.kind !== "test") return null;
+
+    const done = await ctx.db
+      .query("learningProgress")
+      .withIndex("by_clerk_lesson", (q) =>
+        q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+      )
+      .unique();
+    if (!done) return null;
+
+    const slides = await visibleSlides(ctx, lessonId, identity.subject);
+    const attempts = await ctx.db
+      .query("learningAttempts")
+      .withIndex("by_clerk_lesson", (q) =>
+        q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+      )
+      .collect();
+
+    const marks = slides.flatMap((s) => {
+      if (s.body.kind !== "interactive" || !s.grader) return [];
+      // their last word on it, not their best
+      const mine = attempts.filter((a) => a.slideId === s._id);
+      const last = mine.at(-1);
+      return [
+        {
+          slideId: s._id,
+          prompt: s.body.prompt,
+          correct: last?.correct ?? false,
+          explanation: s.grader.explanation ?? null,
+        },
+      ];
+    });
+
+    const { right, total, percent } = scorePaper(marks.map((m) => m.correct));
+    return { right, total, percent, marks };
   },
 });
 
@@ -470,11 +546,14 @@ export const completeLesson = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("not signed in");
 
+    const lesson = await ctx.db.get(lessonId);
     const slides = await visibleSlides(ctx, lessonId, identity.subject);
     const gradeable = slides.filter(
       (s) => s.body.kind === "interactive" && s.grader,
     );
-    if (gradeable.length > 0) {
+
+    // getting them wrong is a result, not a reason you can't hand the paper in
+    if (gradeable.length > 0 && lesson?.kind !== "test") {
       const attempts = await ctx.db
         .query("learningAttempts")
         .withIndex("by_clerk_lesson", (q) =>
@@ -726,7 +805,28 @@ export const restartLesson = mutation({
       .unique();
     if (place) await ctx.db.delete(place._id);
 
-    // attempts and xp stay - starting the lesson again shouldn't re-award it
+    // A lesson keeps its attempts - starting it again shouldn't re-award the
+    // xp. A paper is the opposite: sitting it again means sitting it again, so
+    // the old marks and the completion go, or it opens already handed in.
+    const lesson = await ctx.db.get(lessonId);
+    if (lesson?.kind === "test") {
+      const attempts = await ctx.db
+        .query("learningAttempts")
+        .withIndex("by_clerk_lesson", (q) =>
+          q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+        )
+        .collect();
+      for (const a of attempts) await ctx.db.delete(a._id);
+
+      const done = await ctx.db
+        .query("learningProgress")
+        .withIndex("by_clerk_lesson", (q) =>
+          q.eq("clerkId", identity.subject).eq("lessonId", lessonId),
+        )
+        .unique();
+      if (done) await ctx.db.delete(done._id);
+    }
+
     return null;
   },
 });
