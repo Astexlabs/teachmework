@@ -84,7 +84,7 @@ export function AskComposer({
     if (ok && job) await setNotify({ jobId: job._id, notify: true });
   };
 
-  const wrap = compact ? "w-full" : "mx-auto w-full max-w-xl px-5 pt-4";
+  const wrap = compact ? "w-full" : "mx-auto w-full max-w-2xl px-5 pt-4";
 
   // only a build gets the glow - a chat reply is a few seconds and shows up as
   // a message, which is its own progress
@@ -124,6 +124,10 @@ export function AskComposer({
         </p>
       )}
 
+      {modes && mode === "chat" && !want && (
+        <ComposerModes mode={mode} onPick={setMode} />
+      )}
+
       {/* the writing gets the full width; everything else sits under it, where
           it can't squeeze the one part they're actually using */}
       <div className="flex flex-col gap-2 rounded-3xl border-2 border-white/10 bg-white/5 px-4 py-3">
@@ -140,16 +144,14 @@ export function AskComposer({
           rows={1}
           placeholder={
             mode === "chat"
-              ? "What do you want to learn?"
+              ? "What do u wanna learn?"
               : MODES[mode].placeholder
           }
           className="max-h-40 min-h-7 w-full resize-none bg-transparent leading-relaxed outline-none placeholder:text-[#f5f4ef]/40"
         />
 
         <div className="flex items-center gap-2">
-          {/* the compact one sits in a narrow column - two mode buttons and a
-              send button don't fit next to each other there */}
-          {modes && <ComposerModes mode={mode} onPick={setMode} />}
+          {mode !== "chat" && <ComposerModes mode={mode} onPick={setMode} />}
 
           <button
             type="button"
