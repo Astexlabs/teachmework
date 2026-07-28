@@ -1,9 +1,28 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, type PanInfo } from "motion/react";
 import { useRef } from "react";
 
 import { MathText } from "#/components/shared/math-text";
+
+/**
+ * Where the finger actually let go, in viewport coordinates.
+ *
+ * A touchend carries no clientX - the coordinates live on changedTouches, and
+ * reading clientX off it gives undefined, which makes every drop miss and
+ * leaves tapping as the only thing that works. motion's own point is a fallback
+ * for both, but it's page-relative, so it needs the scroll taking back off.
+ */
+function endPoint(e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+  const touch = "changedTouches" in e ? e.changedTouches[0] : null;
+  if (touch) return { x: touch.clientX, y: touch.clientY };
+
+  const { clientX, clientY } = e as PointerEvent;
+  if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
+    return { x: clientX, y: clientY };
+  }
+  return { x: info.point.x - window.scrollX, y: info.point.y - window.scrollY };
+}
 
 /**
  * One tile, wherever it currently lives. The layoutId is the trick: the same id
@@ -49,10 +68,10 @@ export function DraggableTile({
       onDragStart={() => {
         if (node.current) node.current.style.pointerEvents = "none";
       }}
-      onDragEnd={(e) => {
-        const { clientX, clientY } = e as PointerEvent;
-        const hit = document.elementFromPoint(clientX, clientY)?.closest("[data-slot]");
+      onDragEnd={(e, info) => {
         if (node.current) node.current.style.pointerEvents = "";
+        const { x, y } = endPoint(e, info);
+        const hit = document.elementFromPoint(x, y)?.closest("[data-slot]");
         onDropAt(hit?.getAttribute("data-slot") ?? null);
       }}
       onClick={onTap}
