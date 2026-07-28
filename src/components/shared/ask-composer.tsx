@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { CompanionOrb } from "#/components/shared/companion-orb";
-import { MODELS, ModelSwitch } from "#/components/shared/model-switch";
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
 import { play } from "#/lib/sound";
@@ -27,7 +26,6 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
 
   const [want, setWant] = useState("");
-  const [model, setModel] = useState(MODELS[0].id);
   const [err, setErr] = useState<string | null>(null);
 
   const working = job?.status === "working";
@@ -46,7 +44,7 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
     if (!request || working) return;
     setErr(null);
     try {
-      await start({ request, model, notify: push.state === "on" });
+      await start({ request, notify: push.state === "on" });
       setWant("");
       play("select");
     } catch (e) {
@@ -111,8 +109,6 @@ export function AskComposer({ compact = false }: { compact?: boolean }) {
           Ask
         </button>
       </div>
-
-      {!compact && <ModelSwitch value={model} onPick={setModel} />}
 
       {(problem || err) && (
         <p className="mt-3 text-center text-sm text-red-400">{problem ?? err}</p>

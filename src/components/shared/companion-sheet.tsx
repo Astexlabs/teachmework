@@ -9,7 +9,6 @@ import { FunctionPlot } from "#/components/shared/function-plot";
 import { MathBlock } from "#/components/shared/math-block";
 import { MathField } from "#/components/shared/math-field";
 import { MathText } from "#/components/shared/math-text";
-import { MODELS, ModelSwitch } from "#/components/shared/model-switch";
 import { WidgetView } from "#/components/shared/widget-view";
 import { play } from "#/lib/sound";
 import { Bubble, BubbleContent } from "#/components/ui/bubble";
@@ -84,7 +83,6 @@ export function CompanionSheet({
   const discard = useMutation(api.learning.discardGenerated);
 
   const box = useRef<HTMLTextAreaElement>(null);
-  const [model, setModel] = useState(MODELS[0].id);
   const [draft, setDraft] = useState("");
   const [mathOpen, setMathOpen] = useState(false);
   const [latex, setLatex] = useState("");
@@ -122,7 +120,7 @@ export function CompanionSheet({
       setTyping(true);
       setErr(null);
       try {
-        await askTutor({ slideId, message: said, model });
+        await askTutor({ slideId, message: said });
         play("companion");
       } catch {
         setErr("couldn't reach your companion - try again");
@@ -131,7 +129,7 @@ export function CompanionSheet({
         setTyping(false);
       }
     },
-    [askTutor, slideId, model],
+    [askTutor, slideId],
   );
 
   // a question handed over from the lesson (the Why button) opens straight into
@@ -169,7 +167,7 @@ export function CompanionSheet({
     setTyping(true);
     setErr(null);
     try {
-      await answerTutor({ slideId, response: res, model });
+      await answerTutor({ slideId, response: res });
       play("companion");
     } catch {
       setErr("couldn't send that - try again");
@@ -197,10 +195,6 @@ export function CompanionSheet({
         <DrawerDescription className="sr-only">
           Ask for help with this slide.
         </DrawerDescription>
-
-        <div className="px-4">
-          <ModelSwitch value={model} onPick={setModel} disabled={typing} />
-        </div>
 
         <MessageScrollerProvider
           autoScroll
