@@ -8,7 +8,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Conventions
 
 - Import alias: `#/` maps to `src/`. Always use `#/` — never `@/` or relative paths across feature boundaries.
-- Package manager: `pnpm`. Use `pnpm add` for new deps, never `npm install`.
+- Package manager: `pnpm`, never `npm` or `yarn`. `pnpm add` for new deps, never
+  `npm install` — an `npm install` writes a `package-lock.json` alongside our
+  `pnpm-lock.yaml` and the two drift.
+- To run a binary from `node_modules`, use `pnpm exec <bin>`, not `npx` and not
+  `pnpx`. `npx` may reach past the lockfile, and `pnpx` is an alias for
+  `pnpm dlx`, which installs into a temporary environment and ignores the
+  lockfile entirely — so both can run a different version from the one we pin.
+  This matters most in CI: `vercel.json` builds with `pnpm exec convex deploy`.
 - Convex project config: `convex.json` at repo root. Function directory is `src/server/convex` (not the default `convex/`).
 
 ## Dev commands
