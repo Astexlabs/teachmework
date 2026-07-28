@@ -44,6 +44,29 @@ export default defineSchema({
     .index("by_identity_key", ["identityKey"])
     .index("by_clerk_id", ["clerkId"]),
 
+  // One row per "build me a lesson". The work runs on the server and reports
+  // back here, so a refresh mid-build rejoins it instead of losing it.
+  learningGenJobs: defineTable({
+    clerkId: v.string(),
+    request: v.string(),
+    model: v.optional(v.string()),
+    status: v.union(
+      v.literal("working"),
+      v.literal("done"),
+      v.literal("failed"),
+    ),
+    // they asked to be told when it lands, so they can close the tab
+    notify: v.boolean(),
+    lessonId: v.optional(v.id("learningLessons")),
+    courseSlug: v.optional(v.string()),
+    // already in plain words - never a raw error
+    problem: v.optional(v.string()),
+    // set once the learner has been shown the outcome, so it stops surfacing
+    seen: v.optional(v.boolean()),
+    startedAt: v.number(),
+    finishedAt: v.optional(v.number()),
+  }).index("by_clerk_started", ["clerkId", "startedAt"]),
+
   pushSubscriptions: defineTable({
     identityKey: v.string(),
     endpoint: v.string(),

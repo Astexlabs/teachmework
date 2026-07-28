@@ -15,6 +15,7 @@ import {
 import { describeResponse } from "../../lib/lessons/describe";
 import type { FigureSpec, GenSlide } from "../../lib/lessons/gen-schema";
 import { gradeSlide } from "../../lib/lessons/grade";
+import { saidPlainly } from "../../lib/lessons/failure";
 import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
 import { cropPlot, samplePlot } from "../../lib/lessons/plot";
 import { PROMPT_VERSION } from "../../lib/lessons/prompt";
@@ -28,19 +29,13 @@ import {
 } from "../../lib/lessons/schema";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { ActionCtx, action } from "./_generated/server";
+import { ActionCtx, action, internalAction } from "./_generated/server";
 
 const MAX_REQUEST = 400;
 
 // These handlers reach for `internal`, which resolves back through the
 // generated api to this very file. Without an explicit return type tsc gives up
 // and types the whole module any, which quietly widens every useQuery in the app.
-type LessonResult = {
-  lessonId: Id<"learningLessons"> | null;
-  courseSlug: string | null;
-  problem: string | null;
-};
-
 async function gate(ctx: ActionCtx) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) throw new Error("not signed in");
@@ -49,48 +44,65 @@ async function gate(ctx: ActionCtx) {
     clerkId: identity.subject,
     now: Date.now(),
   });
-
-  const maxGens =
-    process.env.NODE_ENV === "development" ? 999999 : MAX_GENS_PER_DAY;
-  if (used >= 9999999999)
+  if (used >= MAX_GENS_PER_DAY) {
     throw new Error("that's your lot for today - come back tomorrow");
+  }
 
   return identity.subject;
 }
 
 const trim = (s: string) => s.trim().slice(0, MAX_REQUEST);
 
-export const generateLesson = action({
-  args: { request: v.string(), model: v.optional(v.string()) },
-  returns: v.object({
-    lessonId: v.union(v.id("learningLessons"), v.null()),
-    courseSlug: v.union(v.string(), v.null()),
-    problem: v.union(v.string(), v.null()),
-  }),
-  handler: async (ctx, args): Promise<LessonResult> => {
-    const clerkId = await gate(ctx);
-    const request = trim(args.request);
-    if (!request) throw new Error("say what you'd like to learn");
+/**
+ * The build, run off a scheduled job rather than a call the browser is holding
+ * open. Nothing here talks to the client - it reports into the job row, which
+ * is what the composer watches, so closing the tab or refreshing mid-build
+ * rejoins it instead of losing it.
+ */
+export const runJob = internalAction({
+  args: { jobId: v.id("learningGenJobs") },
+  returns: v.null(),
+  handler: async (ctx, { jobId }): Promise<null> => {
+    const job = await ctx.runQuery(internal.lessonJobs.read, { jobId });
+    if (!job) return null;
 
-    const model = lessonModel(args.model);
-    const name = modelId(args.model);
+    const pick = job.model ?? undefined;
     const started = Date.now();
     let raw = "";
 
-    let out;
+    const settle = async (
+      out: { lessonId?: Id<"learningLessons">; courseSlug?: string; problem?: string },
+    ) => {
+      await ctx.runMutation(internal.lessonJobs.finish, { jobId, ...out });
+      if (job.notify) {
+        await ctx.runAction(internal.push.tell, {
+          clerkId: job.clerkId,
+          title: out.lessonId ? "Your lesson is ready" : "That one didn't work out",
+          body: out.lessonId ? job.request : (out.problem ?? "Try asking again"),
+          href:
+            out.lessonId && out.courseSlug
+              ? `/courses/${out.courseSlug}/lessons/${out.lessonId}`
+              : "/courses",
+        });
+      }
+      return null;
+    };
+
+    let built;
     try {
-      out = await buildLesson({
-        model,
-        request,
+      built = await buildLesson({
+        model: lessonModel(pick),
+        request: job.request,
         onAttempt: (text) => {
           raw = text;
         },
       });
     } catch (err) {
+      // the raw thing goes in the row for us, never to the learner
       await ctx.runMutation(internal.lessonGenWrite.recordLesson, {
-        clerkId,
-        request,
-        model: name,
+        clerkId: job.clerkId,
+        request: job.request,
+        model: modelId(pick),
         promptVersion: PROMPT_VERSION,
         raw,
         attempts: 1,
@@ -98,33 +110,30 @@ export const generateLesson = action({
         ms: Date.now() - started,
         outcome: "error",
       });
-      throw new Error(`couldn't build that one - try again (${String(err)})`);
+      return settle({ problem: saidPlainly(err) });
     }
 
     const saved = await ctx.runMutation(internal.lessonGenWrite.recordLesson, {
-      clerkId,
-      request,
-      model: name,
+      clerkId: job.clerkId,
+      request: job.request,
+      model: modelId(pick),
       promptVersion: PROMPT_VERSION,
       raw,
-      attempts: out.attempts,
-      errors: out.errors,
+      attempts: built.attempts,
+      errors: built.errors,
       ms: Date.now() - started,
-      tokensIn: out.usage?.inputTokens,
-      tokensOut: out.usage?.outputTokens,
-      outcome: out.lesson ? "accepted" : "invalid",
-      lesson: out.lesson
-        ? (out.lesson as { title: string; slides: GenSlide[] })
+      tokensIn: built.usage?.inputTokens,
+      tokensOut: built.usage?.outputTokens,
+      outcome: built.lesson ? "accepted" : "invalid",
+      lesson: built.lesson
+        ? (built.lesson as { title: string; slides: GenSlide[] })
         : undefined,
     });
 
-    return {
-      lessonId: saved.lessonId,
-      courseSlug: saved.courseSlug,
-      problem: out.lesson
-        ? null
-        : "couldn't get that one right - try asking a different way",
-    };
+    if (!saved.lessonId || !saved.courseSlug) {
+      return settle({ problem: "couldn't get that one right - try asking a different way" });
+    }
+    return settle({ lessonId: saved.lessonId, courseSlug: saved.courseSlug });
   },
 });
 
