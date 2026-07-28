@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-
 import { DashboardHeader } from "#/components/shared/dashboard-header";
 
 export default function MainLayout({
@@ -9,9 +7,7 @@ export default function MainLayout({
 }) {
   return (
     <>
-      <Suspense>
-        <DashboardHeader />
-      </Suspense>
+      <DashboardHeader />
       {children}
     </>
   );
