@@ -311,6 +311,7 @@ export const lesson = query({
           v.literal("lesson"),
           v.literal("quiz"),
           v.literal("review"),
+          v.literal("test"),
         ),
         done: v.boolean(),
       }),

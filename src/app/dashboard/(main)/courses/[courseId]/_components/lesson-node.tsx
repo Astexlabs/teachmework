@@ -3,6 +3,7 @@
 import {
   HelpCircleIcon,
   Medal01Icon,
+  Note01Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -22,13 +23,14 @@ const JUSTIFY = [
 type Lesson = {
   _id: Id<"learningLessons">;
   title: string;
-  kind: "lesson" | "quiz" | "review";
+  kind: "lesson" | "quiz" | "review" | "test";
   done: boolean;
 };
 
 function iconFor(kind: Lesson["kind"], pathIcon: string) {
   if (kind === "review") return Medal01Icon;
   if (kind === "quiz") return HelpCircleIcon;
+  if (kind === "test") return Note01Icon;
   return courseIcon(pathIcon);
 }
 

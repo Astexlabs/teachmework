@@ -57,6 +57,12 @@ export default defineSchema({
     ),
     // they asked to be told when it lands, so they can close the tab
     notify: v.boolean(),
+    // what to build. `request` stays the short line we show back to them, so
+    // anything longer - a transcript, a lesson to test on - is referenced by id
+    // and stitched into the prompt by the action instead
+    mode: v.optional(v.union(v.literal("lesson"), v.literal("test"))),
+    chatId: v.optional(v.id("learningChats")),
+    sourceLessonId: v.optional(v.id("learningLessons")),
     lessonId: v.optional(v.id("learningLessons")),
     courseSlug: v.optional(v.string()),
     // already in plain words - never a raw error
@@ -66,6 +72,41 @@ export default defineSchema({
     startedAt: v.number(),
     finishedAt: v.optional(v.number()),
   }).index("by_clerk_started", ["clerkId", "startedAt"]),
+
+  // A standalone conversation, unlike the companion's sessions which are tied
+  // to a slide and thrown away when the learner leaves the lesson. These are
+  // kept - they are the thing the side sheet lists.
+  learningChats: defineTable({
+    clerkId: v.string(),
+    // the opening line, trimmed - it names the chat in the recents list
+    title: v.string(),
+    // the model's view, tool calls and all, so it isn't renderable
+    messages: v.string(),
+    transcript: v.optional(
+      v.array(
+        v.object({
+          from: v.union(v.literal("them"), v.literal("you")),
+          text: v.string(),
+        }),
+      ),
+    ),
+    suggestions: v.optional(v.array(v.string())),
+    // set while it is waiting on an answer. `grader` is the answer key, so it
+    // gets stripped on the way out exactly like publicSlide() does for slides.
+    pending: v.optional(
+      v.object({
+        toolCallId: v.string(),
+        prompt: v.string(),
+        widget: widgetConfig,
+        figure: v.optional(figure),
+        grader: v.optional(grader),
+      }),
+    ),
+    // set once this conversation has been turned into a lesson
+    lessonId: v.optional(v.id("learningLessons")),
+    startedAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_clerk_updated", ["clerkId", "updatedAt"]),
 
   pushSubscriptions: defineTable({
     identityKey: v.string(),
@@ -173,7 +214,14 @@ export default defineSchema({
     courseId: v.id("learningCourses"),
     levelId: v.id("learningLevels"),
     title: v.string(),
-    kind: v.union(v.literal("lesson"), v.literal("quiz"), v.literal("review")),
+    // "test" is a practice paper: no companion, no per-question verdict, and
+    // the answers only after it is handed in
+    kind: v.union(
+      v.literal("lesson"),
+      v.literal("quiz"),
+      v.literal("review"),
+      v.literal("test"),
+    ),
     order: v.number(),
   })
     .index("by_course", ["courseId", "order"])
@@ -266,7 +314,7 @@ export default defineSchema({
   // training record - `verdict` is what the learner did with it and
   // `solvedAfter` is whether it actually helped, which is the label that counts.
   learningGenerations: defineTable({
-    kind: v.union(v.literal("lesson"), v.literal("adapt")),
+    kind: v.union(v.literal("lesson"), v.literal("adapt"), v.literal("test")),
     clerkId: v.string(),
     request: v.string(),
     lessonId: v.optional(v.id("learningLessons")),
