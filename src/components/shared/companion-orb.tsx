@@ -26,15 +26,6 @@ export function CompanionOrb({
 }) {
   const face = (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
-      <defs>
-        <clipPath id="lyra-eye-l">
-          <ellipse cx="35" cy="55" rx="11" ry="12" />
-        </clipPath>
-        <clipPath id="lyra-eye-r">
-          <ellipse cx="65" cy="55" rx="11" ry="12" />
-        </clipPath>
-      </defs>
-
       {/* one outline weight over flat fills - the whole look in two rules */}
       <g
         className="lyra-tilt"
@@ -68,18 +59,16 @@ export function CompanionOrb({
           <path d="M61 33 L57 41 L60 43 Z" />
         </g>
 
-        <g className="lyra-blink">
-          <ellipse cx="35" cy="55" rx="11" ry="12" fill="#2a2721" strokeWidth="0" />
-          <ellipse cx="65" cy="55" rx="11" ry="12" fill="#2a2721" strokeWidth="0" />
-          {/* a single hard dot each - two highlights read as a lens */}
-          <g className="lyra-glance" strokeWidth="0">
-            <g clipPath="url(#lyra-eye-l)">
-              <circle cx="31" cy="50" r="3.6" fill="#fff" />
-            </g>
-            <g clipPath="url(#lyra-eye-r)">
-              <circle cx="61" cy="50" r="3.6" fill="#fff" />
-            </g>
+        <g className="lyra-blink" strokeWidth="0">
+          {/* the eye moves and the glint stays put. the other way round, the
+              glint is the only thing travelling and it reads as her pupil */}
+          <g className="lyra-glance">
+            <ellipse cx="35" cy="55" rx="11" ry="12" fill="#2a2721" />
+            <ellipse cx="65" cy="55" rx="11" ry="12" fill="#2a2721" />
           </g>
+          {/* a single hard dot each - two highlights read as a lens */}
+          <circle cx="31" cy="50" r="3.6" fill="#fff" />
+          <circle cx="61" cy="50" r="3.6" fill="#fff" />
         </g>
 
         {/* warmth, and it survives being shrunk to 28px where detail won't */}
@@ -120,11 +109,13 @@ export function CompanionOrb({
           0%, 90%, 100% { transform: scaleY(1); }
           93%, 95% { transform: scaleY(0.06); }
         }
+        /* small and level - the glint has to stay inside the eye that's moving
+           under it, and a vertical component reads as the eye sliding off */
         @keyframes lyra-glance {
-          0%, 38% { transform: translate(0, 0); }
-          46%, 60% { transform: translate(3.5px, -1px); }
-          68%, 82% { transform: translate(-3.5px, 1px); }
-          90%, 100% { transform: translate(0, 0); }
+          0%, 38% { transform: translateX(0); }
+          46%, 60% { transform: translateX(2.4px); }
+          68%, 82% { transform: translateX(-2.4px); }
+          90%, 100% { transform: translateX(0); }
         }
         @keyframes lyra-tilt {
           0%, 100% { transform: rotate(-5deg); }
