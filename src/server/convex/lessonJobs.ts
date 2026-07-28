@@ -63,6 +63,10 @@ export const start = mutation({
     request: v.string(),
     model: v.optional(v.string()),
     notify: v.boolean(),
+    mode: v.optional(v.union(v.literal("lesson"), v.literal("test"))),
+    // the long context lives behind an id - request stays the short line
+    chatId: v.optional(v.id("learningChats")),
+    sourceLessonId: v.optional(v.id("learningLessons")),
   },
   returns: v.id("learningGenJobs"),
   handler: async (ctx, args) => {
@@ -93,6 +97,9 @@ export const start = mutation({
       model: args.model,
       status: "working",
       notify: args.notify,
+      mode: args.mode,
+      chatId: args.chatId,
+      sourceLessonId: args.sourceLessonId,
       startedAt: Date.now(),
     });
 
@@ -140,6 +147,9 @@ export const read = internalQuery({
       request: v.string(),
       model: v.union(v.string(), v.null()),
       notify: v.boolean(),
+      mode: v.union(v.literal("lesson"), v.literal("test")),
+      chatId: v.union(v.id("learningChats"), v.null()),
+      sourceLessonId: v.union(v.id("learningLessons"), v.null()),
     }),
     v.null(),
   ),
@@ -151,6 +161,9 @@ export const read = internalQuery({
       request: row.request,
       model: row.model ?? null,
       notify: row.notify,
+      mode: row.mode ?? "lesson",
+      chatId: row.chatId ?? null,
+      sourceLessonId: row.sourceLessonId ?? null,
     };
   },
 });

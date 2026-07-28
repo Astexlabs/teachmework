@@ -29,7 +29,11 @@ export const usageToday = internalQuery({
 
 // Everything a learner generates hangs off one hidden path and one course per
 // learner, so the catalog never has to know about any of it.
-async function sideQuestHome(ctx: MutationCtx, clerkId: string) {
+async function sideQuestHome(
+  ctx: MutationCtx,
+  clerkId: string,
+  kind: "lesson" | "test" = "lesson",
+) {
   let path = await ctx.db
     .query("learningPaths")
     .withIndex("by_order")
@@ -51,18 +55,22 @@ async function sideQuestHome(ctx: MutationCtx, clerkId: string) {
     path = (await ctx.db.get(id))!;
   }
 
+  // one course per learner per kind - lessons and tests are different lists,
+  // so by_for_clerk alone isn't enough to tell them apart
+  const slug = kind === "test" ? `tests-${clerkId}` : `sq-${clerkId}`;
   let course = await ctx.db
     .query("learningCourses")
-    .withIndex("by_for_clerk", (q) => q.eq("forClerkId", clerkId))
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
     .first();
 
   if (!course) {
     const id = await ctx.db.insert("learningCourses", {
       pathId: path._id,
-      title: "Made for you",
-      slug: `sq-${clerkId}`,
-      description: "Lessons you asked for",
-      order: 0,
+      title: kind === "test" ? "Practice tests" : "Made for you",
+      slug,
+      description:
+        kind === "test" ? "Papers you asked for" : "Lessons you asked for",
+      order: kind === "test" ? 1 : 0,
       forClerkId: clerkId,
     });
     course = (await ctx.db.get(id))!;
@@ -76,7 +84,7 @@ async function sideQuestHome(ctx: MutationCtx, clerkId: string) {
   if (!level) {
     const id = await ctx.db.insert("learningLevels", {
       courseId: course._id,
-      title: "Your lessons",
+      title: kind === "test" ? "Your papers" : "Your lessons",
       order: 0,
     });
     level = (await ctx.db.get(id))!;
@@ -102,6 +110,7 @@ export const recordLesson = internalMutation({
     tokensIn: v.optional(v.number()),
     tokensOut: v.optional(v.number()),
     outcome,
+    kind: v.optional(v.union(v.literal("lesson"), v.literal("test"))),
     lesson: v.optional(v.object({ title: v.string(), slides: v.array(genSlide) })),
   },
   returns: v.object({
@@ -110,10 +119,11 @@ export const recordLesson = internalMutation({
     courseSlug: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
-    const { lesson, ...log } = args;
+    const { lesson, kind: asked, ...log } = args;
+    const kind = asked ?? "lesson";
     const genId = await ctx.db.insert("learningGenerations", {
       ...log,
-      kind: "lesson",
+      kind,
       slideIds: [],
       at: Date.now(),
     });
@@ -122,7 +132,7 @@ export const recordLesson = internalMutation({
       return { genId, lessonId: null, courseSlug: null };
     }
 
-    const { course, level } = await sideQuestHome(ctx, args.clerkId);
+    const { course, level } = await sideQuestHome(ctx, args.clerkId, kind);
     const siblings = await ctx.db
       .query("learningLessons")
       .withIndex("by_course", (q) => q.eq("courseId", course._id))
@@ -132,7 +142,7 @@ export const recordLesson = internalMutation({
       courseId: course._id,
       levelId: level._id,
       title: lesson.title,
-      kind: "lesson",
+      kind,
       order: siblings.length,
     });
 
@@ -294,5 +304,36 @@ export const slideOrder = internalQuery({
   handler: async (ctx, { slideId }) => {
     const slide: Doc<"learningSlides"> | null = await ctx.db.get(slideId);
     return slide?.order ?? null;
+  },
+});
+
+/** A finished lesson flattened into prompt text, to set a paper on. */
+export const lessonSource = internalQuery({
+  args: { lessonId: v.id("learningLessons") },
+  returns: v.union(v.null(), v.object({ title: v.string(), body: v.string() })),
+  handler: async (ctx, { lessonId }) => {
+    const lesson = await ctx.db.get(lessonId);
+    if (!lesson) return null;
+
+    const slides = await ctx.db
+      .query("learningSlides")
+      .withIndex("by_lesson", (q) => q.eq("lessonId", lessonId))
+      .collect();
+    slides.sort((a, b) => a.order - b.order);
+
+    // prompts and prose only - a grader is the answer to the old question, and
+    // a paper written from the answers just reprints them
+    const body = slides
+      .map((s) =>
+        s.body.kind === "prose"
+          ? s.body.text
+          : s.body.kind === "interactive"
+            ? s.body.prompt
+            : "",
+      )
+      .filter(Boolean)
+      .join("\n");
+
+    return { title: lesson.title, body };
   },
 });

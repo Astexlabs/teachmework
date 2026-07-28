@@ -18,7 +18,7 @@ import { gradeSlide } from "../../lib/lessons/grade";
 import { saidPlainly } from "../../lib/lessons/failure";
 import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
 import { cropPlot, samplePlot } from "../../lib/lessons/plot";
-import { PROMPT_VERSION } from "../../lib/lessons/prompt";
+import { LESSON_SYSTEM, PROMPT_VERSION, TEST_SYSTEM } from "../../lib/lessons/prompt";
 import type { Figure, SlideBody } from "../../lib/lessons/schema";
 import {
   figure,
@@ -54,6 +54,42 @@ async function gate(ctx: ActionCtx) {
 const trim = (s: string) => s.trim().slice(0, MAX_REQUEST);
 
 /**
+ * What the model is actually asked to work from. A plain request is its own
+ * prompt; a chat or an earlier lesson is stitched into one here so the job row
+ * can keep `request` short enough to show back to the learner.
+ */
+async function sourceFor(
+  ctx: ActionCtx,
+  job: {
+    request: string;
+    mode: "lesson" | "test";
+    chatId: Id<"learningChats"> | null;
+    sourceLessonId: Id<"learningLessons"> | null;
+  },
+): Promise<string> {
+  if (job.chatId) {
+    const chat = await ctx.runQuery(internal.chat.read, { chatId: job.chatId });
+    if (chat?.transcript.length) {
+      const said = chat.transcript
+        .map((l) => `${l.from === "you" ? "Learner" : "You"}: ${l.text}`)
+        .join("\n");
+      return `Below is a conversation you had with this learner. Build the lesson it was reaching for - cover what they were trying to understand, at the level the conversation showed they are at.\n\n${said}`;
+    }
+  }
+
+  if (job.sourceLessonId) {
+    const slides = await ctx.runQuery(internal.lessonGenWrite.lessonSource, {
+      lessonId: job.sourceLessonId,
+    });
+    if (slides) {
+      return `Set a practice paper on the lesson below. Test the same ideas, but do not reuse its questions or its numbers.\n\n${slides.title}\n${slides.body}`;
+    }
+  }
+
+  return job.request;
+}
+
+/**
  * The build, run off a scheduled job rather than a call the browser is holding
  * open. Nothing here talks to the client - it reports into the job row, which
  * is what the composer watches, so closing the tab or refreshing mid-build
@@ -69,6 +105,9 @@ export const runJob = internalAction({
     const pick = job.model ?? undefined;
     const started = Date.now();
     let raw = "";
+
+    // the long context lives behind an id so the job row stays showable
+    const request = await sourceFor(ctx, job);
 
     const settle = async (
       out: { lessonId?: Id<"learningLessons">; courseSlug?: string; problem?: string },
@@ -92,7 +131,8 @@ export const runJob = internalAction({
     try {
       built = await buildLesson({
         model: lessonModel(pick),
-        request: job.request,
+        system: job.mode === "test" ? TEST_SYSTEM : LESSON_SYSTEM,
+        request,
         onAttempt: (text) => {
           raw = text;
         },
@@ -105,6 +145,7 @@ export const runJob = internalAction({
         model: modelId(pick),
         promptVersion: PROMPT_VERSION,
         raw,
+        kind: job.mode,
         attempts: 1,
         errors: [String(err)],
         ms: Date.now() - started,
@@ -124,6 +165,7 @@ export const runJob = internalAction({
       ms: Date.now() - started,
       tokensIn: built.usage?.inputTokens,
       tokensOut: built.usage?.outputTokens,
+      kind: job.mode,
       outcome: built.lesson ? "accepted" : "invalid",
       lesson: built.lesson
         ? (built.lesson as { title: string; slides: GenSlide[] })
@@ -132,6 +174,12 @@ export const runJob = internalAction({
 
     if (!saved.lessonId || !saved.courseSlug) {
       return settle({ problem: "couldn't get that one right - try asking a different way" });
+    }
+    if (job.chatId) {
+      await ctx.runMutation(internal.chat.linkLesson, {
+        chatId: job.chatId,
+        lessonId: saved.lessonId,
+      });
     }
     return settle({ lessonId: saved.lessonId, courseSlug: saved.courseSlug });
   },

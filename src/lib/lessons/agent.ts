@@ -89,6 +89,8 @@ export function badSlides(slides: GenSlide[]) {
 type LessonRun = {
   model: LanguageModel;
   request: string;
+  /** LESSON_SYSTEM unless we're setting a paper rather than teaching */
+  system?: string;
   onAttempt?: (raw: string) => void;
 };
 
@@ -97,7 +99,12 @@ type LessonRun = {
  * whole budget - a model that can't fix a listed id mismatch on the second go
  * isn't going to on the third.
  */
-export async function buildLesson({ model, request, onAttempt }: LessonRun) {
+export async function buildLesson({
+  model,
+  request,
+  system = LESSON_SYSTEM,
+  onAttempt,
+}: LessonRun) {
   const messages: ModelMessage[] = [{ role: "user", content: request }];
   const errors: string[] = [];
   let attempts = 0;
@@ -106,7 +113,7 @@ export async function buildLesson({ model, request, onAttempt }: LessonRun) {
     attempts++;
     const result = await generateText({
       model,
-      system: LESSON_SYSTEM,
+      system,
       messages,
       output: Output.object({ schema: genLessonSchema }),
     });
