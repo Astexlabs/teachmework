@@ -2,12 +2,10 @@
 
 import { ArrowRight02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { CompanionOrb } from "#/components/shared/companion-orb";
-import { api } from "#/server/convex/_generated/api";
 
 type Quest = {
   _id: string;
@@ -47,10 +45,11 @@ function group(quests: Quest[], now: number) {
   return out;
 }
 
-export function LessonHistory() {
+// the subscription is held by the parent so the data is already there when
+// the tab is switched to; this only renders it
+export function LessonHistory({ quests }: { quests: Quest[] | undefined }) {
   // pinned once - reading the clock during render isn't pure
   const [now] = useState(() => Date.now());
-  const quests = useQuery(api.learning.sideQuests, {});
 
   if (quests === undefined) {
     return (

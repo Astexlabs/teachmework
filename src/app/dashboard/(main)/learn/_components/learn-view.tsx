@@ -1,13 +1,15 @@
 "use client";
 
-import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
+import { Home01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "convex/react";
 import { useState } from "react";
 
 import { AskComposer } from "#/components/shared/ask-composer";
 import { CompanionOrb } from "#/components/shared/companion-orb";
+import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
 
 import { ChatRecents } from "./chat-recents";
@@ -17,7 +19,21 @@ import { ViewSwitch } from "./view-switch";
 
 export function LearnView() {
   const params = useSearchParams();
-  const view = params.get("view") === "history" ? "history" : "chat";
+  const [view, setView] = useState<"chat" | "history">(
+    params.get("view") === "history" ? "history" : "chat",
+  );
+
+  // the history data is small and the socket is already open, so hold the
+  // subscription here rather than only while that tab is up - switching then
+  // renders what has been sitting in the cache instead of waiting on a fetch
+  const quests = useQuery(api.learning.sideQuests, {});
+
+  // still linkable, without asking next for a payload to render what is
+  // already mounted
+  const show = (next: "chat" | "history") => {
+    setView(next);
+    window.history.replaceState(null, "", next === "history" ? "/learn?view=history" : "/learn");
+  };
 
   const [chatId, setChatId] = useState<Id<"learningChats"> | null>(null);
   const [recentsOpen, setRecentsOpen] = useState(false);
@@ -50,21 +66,23 @@ export function LearnView() {
         </button>
 
         <div className="flex flex-1 justify-center">
-          <ViewSwitch active={view} />
+          <ViewSwitch active={view} onPick={show} />
         </div>
 
         <Link
           href="/courses"
           aria-label="Leave"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#f5f4ef]/50 transition-colors hover:bg-white/5 hover:text-[#f5f4ef]"
+          className="flex px-3 bg-muted/50 gap-1 h-9 shrink-0 items-center justify-center rounded-full text-[#f5f4ef]/50 transition-colors hover:bg-white/5 hover:text-[#f5f4ef] text-sm font-bold"
         >
-          <HugeiconsIcon icon={Cancel01Icon} size={22} strokeWidth={2.4} />
+          <HugeiconsIcon icon={Home01Icon} className="fill-muted" size={16} strokeWidth={2.4} />
+
+          <span>Home</span>
         </Link>
       </div>
 
       {view === "history" ? (
         <div className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-4">
-          <LessonHistory />
+          <LessonHistory quests={quests} />
         </div>
       ) : (
         <>
