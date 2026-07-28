@@ -35,6 +35,7 @@ import { LessonVerdictBar } from "./lesson-verdict-bar";
 import { play } from "#/lib/sound";
 
 import { SlideView } from "./slide-view";
+import { TestReview } from "./test-review";
 
 type Verdict = {
   slideId: Id<"learningSlides">;
@@ -111,6 +112,24 @@ export function LessonPlayer({
   }
 
   if (finished) {
+    if (data.lesson.kind === "test") {
+      return (
+        <div className="min-h-screen bg-[#141412] text-[#f5f4ef]">
+          <TestReview
+            lessonId={lessonId}
+            title={data.lesson.title}
+            courseHref={courseHref}
+            onRetake={async () => {
+              await restartLesson({ lessonId });
+              setFinished(false);
+              setIndex(0);
+              setResponses({});
+              setVerdict(null);
+            }}
+          />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-[#141412] text-[#f5f4ef]">
         <LessonComplete
@@ -154,11 +173,15 @@ export function LessonPlayer({
     ? (responses[slide._id] ?? past ?? emptyResponse(widget))
     : ({ kind: "choice", selected: [] } as SlideResponse);
 
+  // a paper: no companion, no verdict per question, nothing revealed until it
+  // is handed in
+  const paper = data.lesson.kind === "test";
   const solved = new Set<string>(data.solvedSlideIds);
   const shown = verdict?.slideId === slide._id ? verdict : null;
   // solved locks the slide, unless they've asked to have another go at it
-  const locked =
-    Boolean(shown?.correct) || (solved.has(slide._id) && !retrying[slide._id]);
+  const locked = paper
+    ? busy
+    : Boolean(shown?.correct) || (solved.has(slide._id) && !retrying[slide._id]);
   const isLast = index === data.slides.length - 1;
   const slideMisses = misses[slide._id] ?? 0;
   const nudge = nudgeLine(slide.body, slideMisses);
@@ -169,6 +192,7 @@ export function LessonPlayer({
   const unread = Boolean(lastFromThem) && seen !== lastFromThem?.text;
 
   const calling =
+    !paper &&
     !companionOpen &&
     hushed !== slide._id &&
     (unread || (!locked && (stalled || slideMisses > 0)));
@@ -216,6 +240,12 @@ export function LessonPlayer({
     setErr(null);
     try {
       const out = await submitSlide({ slideId: slide._id, response: res });
+      if (out.sealed) {
+        play("tap");
+        setBusy(false);
+        await advance();
+        return;
+      }
       play(out.correct ? "correct" : "wrong");
       setVerdict({ slideId: slide._id, ...out });
       setSessionXp(sessionXp + out.xp);
@@ -252,7 +282,7 @@ export function LessonPlayer({
         // forward only walks back over ground already covered - the Check
         // button is still the only way past a slide you haven't answered
         onForward={
-          index < data.slides.length - 1 && solved.has(slide._id)
+          index < data.slides.length - 1 && (paper || solved.has(slide._id))
             ? () => {
                 play("swipe");
                 setVerdict(null);
@@ -274,8 +304,8 @@ export function LessonPlayer({
             : null
         }
         total={data.slides.length}
-        current={index + (shown?.correct ? 1 : 0)}
-        xp={sessionXp}
+        current={paper ? index : index + (shown?.correct ? 1 : 0)}
+        xp={paper ? null : sessionXp}
       />
 
       <div className="mx-auto w-full max-w-3xl px-5 pb-64 pt-10">
@@ -339,7 +369,7 @@ export function LessonPlayer({
                   disabled={!isAnswered(res) || busy}
                   className="flex-1 rounded-full border-b-4 border-black/25 bg-primary py-4 font-bold text-[#141412] transition-opacity disabled:border-transparent disabled:bg-white/10 disabled:text-[#f5f4ef]/40"
                 >
-                  Check
+                  {paper ? (isLast ? "Hand in" : "Next") : "Check"}
                 </button>
               ) : (
                 <button
@@ -374,30 +404,37 @@ export function LessonPlayer({
         </AlertDialogContent>
       </AlertDialog>
 
-      <div
-        className="pointer-events-none fixed inset-x-0 z-[60] mx-auto w-full max-w-lg px-5 transition-[bottom] duration-300 ease-out"
-        style={{
-          bottom: companionOpen ? "calc(92dvh - 10.25rem)" : "1.35rem",
-        }}
-      >
-        <CompanionOrb
-          size={companionOpen ? 72 : 64}
-          pulsing={calling}
-          onClick={() => (companionOpen ? setCompanionOpen(false) : openCompanion())}
-          className="pointer-events-auto cursor-pointer"
-        />
-      </div>
+      {/* nobody helps you through a paper */}
+      {!paper && (
+        <>
+          <div
+            className="pointer-events-none fixed inset-x-0 z-[60] mx-auto w-full max-w-lg px-5 transition-[bottom] duration-300 ease-out"
+            style={{
+              bottom: companionOpen ? "calc(92dvh - 10.25rem)" : "1.35rem",
+            }}
+          >
+            <CompanionOrb
+              size={companionOpen ? 72 : 64}
+              pulsing={calling}
+              onClick={() =>
+                companionOpen ? setCompanionOpen(false) : openCompanion()
+              }
+              className="pointer-events-auto cursor-pointer"
+            />
+          </div>
 
-      <CompanionSheet
-        slideId={slide._id}
-        open={companionOpen}
-        starters={starters(slide.body, slideMisses)}
-        seed={seed}
-        onOpenChange={(next) => {
-          setCompanionOpen(next);
-          if (!next) setSeed(null);
-        }}
-      />
+          <CompanionSheet
+            slideId={slide._id}
+            open={companionOpen}
+            starters={starters(slide.body, slideMisses)}
+            seed={seed}
+            onOpenChange={(next) => {
+              setCompanionOpen(next);
+              if (!next) setSeed(null);
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }

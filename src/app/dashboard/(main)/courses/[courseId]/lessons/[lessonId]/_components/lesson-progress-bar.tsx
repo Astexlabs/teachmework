@@ -28,7 +28,8 @@ export function LessonProgressBar({
   onForward: (() => void) | null;
   total: number;
   current: number;
-  xp: number;
+  // null on a paper - there is no score until it is handed in
+  xp: number | null;
 }) {
   const arrow =
     "flex size-9 shrink-0 items-center justify-center rounded-full text-[#f5f4ef]/60 transition-colors hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent";
@@ -88,10 +89,12 @@ export function LessonProgressBar({
 
       <SoundToggle />
 
-      <div className="flex shrink-0 items-center gap-1 font-bold text-lg  text-[#f5f4ef]/60">
-        <span>{xp}</span>
-        <HugeiconsIcon className="fill-white/30" icon={FlashIcon} size={20} />
-      </div>
+      {xp !== null && (
+        <div className="flex shrink-0 items-center gap-1 font-bold text-lg  text-[#f5f4ef]/60">
+          <span>{xp}</span>
+          <HugeiconsIcon className="fill-white/30" icon={FlashIcon} size={20} />
+        </div>
+      )}
     </div>
   );
 }
