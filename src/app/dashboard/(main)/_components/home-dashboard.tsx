@@ -2,7 +2,6 @@
 
 import {
   FlashIcon,
-  SearchIcon,
   SecurityLockIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
@@ -11,6 +10,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo, useState } from "react";
 
 import { courseIcon } from "#/lib/course-icons";
+import { AskComposer } from "#/components/shared/ask-composer";
+import { CompanionOrb } from "#/components/shared/companion-orb";
 import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
 
@@ -53,21 +54,13 @@ export default function HomeDashboard() {
     <div className="min-h-screen bg-[#141412] text-[#f5f4ef]">
       <main className="grid gap-6 p-6 lg:grid-cols-[360px_1fr] lg:gap-10 lg:p-12 max-w-6xl  mx-auto ">
         <aside className="flex flex-col gap-4">
-          <div className="flex items-center gap-3 rounded-full border-2 border-white/10 bg-white/5 pr-2 pl-5 py-1.5">
-            <HugeiconsIcon
-              icon={SearchIcon}
-              size={22}
-              strokeWidth={2.2}
-              className="text-[#f5f4ef]/50"
-            />
-            <input
-              type="search"
-              placeholder="What do you want to learn?"
-              className="flex-1 bg-transparent font-semibold outline-none placeholder:text-[#f5f4ef]/40"
-            />
-            <span className="text-base font-semibold text-[#f5f4ef]/40 h-10 flex items-center justify-center bg-muted rounded-full px-4">
-              Ask
-            </span>
+          {/* same component, same job row - asking here and asking in the
+              catalogue are the same act, and both show the same build */}
+          <div className="flex items-center gap-3">
+            <CompanionOrb size={44} />
+            <div className="min-w-0 flex-1">
+              <AskComposer compact />
+            </div>
           </div>
 
           <div className="rounded-4xl border-2 border-white/10 p-6">
