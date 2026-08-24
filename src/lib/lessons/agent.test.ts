@@ -5,7 +5,9 @@ import {
   answerMessage,
   badSlides,
   buildLesson,
+  FALLBACK,
   lessonModel,
+  readAsk,
   tutorStep,
   tutorTools,
 } from "./agent";
@@ -183,6 +185,85 @@ describe("tutorStep", () => {
   });
 });
 
+describe("readAsk", () => {
+  const widget = {
+    kind: "choice",
+    multi: false,
+    options: [
+      { id: "a", label: "4" },
+      { id: "b", label: "6" },
+    ],
+  };
+  const grader = { answer: { kind: "choice", correct: ["a"] }, xp: 2 };
+
+  it("reads a well-formed call", () => {
+    const out = readAsk({ toolCallId: "c1", input: { prompt: "2x2?", widget, grader } });
+    expect(out?.widget).toEqual(widget);
+  });
+
+  // the bug: some providers hand nested arguments back as json strings, and
+  // the string went all the way to the db and killed the turn
+  it("unwraps nested arguments that arrived as json strings", () => {
+    const out = readAsk({
+      toolCallId: "c1",
+      input: { prompt: "2x2?", widget: JSON.stringify(widget), grader: JSON.stringify(grader) },
+    });
+    expect(out?.widget).toEqual(widget);
+    expect(out?.grader).toEqual(grader);
+  });
+
+  it("takes a question with no answer key rather than dropping it", () => {
+    const out = readAsk({ toolCallId: "c1", input: { prompt: "2x2?", widget } });
+    expect(out?.prompt).toBe("2x2?");
+    expect(out?.grader).toBeUndefined();
+  });
+
+  it("gives back null for a widget it can't read", () => {
+    expect(readAsk({ toolCallId: "c1", input: { prompt: "2x2?", widget: "a choice" } })).toBeNull();
+    expect(readAsk({ toolCallId: "c1", input: "nonsense" })).toBeNull();
+    expect(readAsk(undefined)).toBeNull();
+  });
+});
+
+describe("tutorStep with an unreadable question", () => {
+  const junk = say(
+    [
+      {
+        type: "tool-call",
+        toolCallId: "c9",
+        toolName: "askLearner",
+        input: JSON.stringify({ prompt: "eh?", widget: { kind: "nope" } }),
+      },
+    ],
+    "tool-calls",
+  );
+
+  it("still answers instead of taking the whole turn down", async () => {
+    const model = new MockLanguageModelV4({ doGenerate: async () => junk });
+    const out = await tutorStep({
+      model,
+      messages: [{ role: "user", content: "stuck" }],
+      tools: tutorTools({ rework: vi.fn(), addSlides: vi.fn() }),
+    });
+
+    expect(out.ask).toBeUndefined();
+    expect(out.text).toBe(FALLBACK);
+  });
+
+  it("keeps the dropped call out of the history it hands on", async () => {
+    const model = new MockLanguageModelV4({ doGenerate: async () => junk });
+    const out = await tutorStep({
+      model,
+      messages: [{ role: "user", content: "stuck" }],
+      tools: tutorTools({ rework: vi.fn(), addSlides: vi.fn() }),
+    });
+
+    const parked = JSON.stringify(out.messages).includes("askLearner");
+    expect(parked).toBe(false);
+    expect(out.messages.at(-1)).toEqual({ role: "assistant", content: FALLBACK });
+  });
+});
+
 describe("answerMessage", () => {
   it("closes the parked call so the next step can run", () => {
     const msg = answerMessage("c1", { correct: true, said: "4" });
@@ -221,8 +302,8 @@ describe("lessonModel", () => {
 
   it("routes a gemini id to google", () => {
     process.env.GEMINI_API_KEY = "stub";
-    const model = lessonModel("gemini-2.5-flash");
-    expect((model as { modelId: string }).modelId).toBe("gemini-2.5-flash");
+    const model = lessonModel("gemini-3.5-flash-lite");
+    expect((model as { modelId: string }).modelId).toBe("gemini-3.5-flash-lite");
   });
 
   it("routes a fireworks id to fireworks", () => {
@@ -240,7 +321,7 @@ describe("lessonModel", () => {
 
   it("names the missing gemini key", () => {
     delete process.env.GEMINI_API_KEY;
-    expect(() => lessonModel("gemini-2.5-flash")).toThrow(/GEMINI_API_KEY/);
+    expect(() => lessonModel("gemini-3.5-flash-lite")).toThrow(/GEMINI_API_KEY/);
   });
 
   it("names the missing fireworks key", () => {

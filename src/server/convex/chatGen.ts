@@ -2,9 +2,15 @@
 
 import { generateText, stepCountIs, tool, type ModelMessage } from "ai";
 import { v } from "convex/values";
-import type { z } from "zod";
 
-import { answerMessage, lessonModel, suggestReplies } from "../../lib/lessons/agent";
+import {
+  answerMessage,
+  FALLBACK,
+  historyAfter,
+  lessonModel,
+  readAsk,
+  suggestReplies,
+} from "../../lib/lessons/agent";
 import { describeResponse } from "../../lib/lessons/describe";
 import { askLearnerSchema } from "../../lib/lessons/gen-schema";
 import { gradeSlide } from "../../lib/lessons/grade";
@@ -69,15 +75,14 @@ export const chatTurn = internalAction({
     });
 
     const call = result.toolCalls.find((c) => c.toolName === "askLearner");
-    const ask = call && {
-      toolCallId: call.toolCallId,
-      ...(call.input as z.infer<typeof askLearnerSchema>),
-    };
+    const ask = readAsk(call);
+    const dropped = Boolean(call) && !ask;
+    const text = dropped && !result.text ? FALLBACK : result.text;
 
     const transcript = [
       ...before,
       ...(heard ? [{ from: "you" as const, text: heard }] : []),
-      ...(result.text ? [{ from: "them" as const, text: result.text }] : []),
+      ...(text ? [{ from: "them" as const, text }] : []),
       ...(ask ? [{ from: "them" as const, text: ask.prompt }] : []),
     ];
 
@@ -86,7 +91,9 @@ export const chatTurn = internalAction({
 
     await ctx.runMutation(internal.chat.save, {
       chatId,
-      messages: JSON.stringify([...messages, ...result.response.messages]),
+      messages: JSON.stringify(
+        historyAfter({ messages, response: result.response.messages, text: result.text, dropped }),
+      ),
       transcript,
       suggestions,
       pending: ask

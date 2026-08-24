@@ -16,6 +16,7 @@ import {
   askLearnerSchema,
   genLessonSchema,
   genSlideSchema,
+  graderSchema,
   type GenSlide,
 } from "./gen-schema";
 import { LESSON_SYSTEM, TUTOR_SYSTEM } from "./prompt";
@@ -180,6 +181,69 @@ export function tutorTools({ rework, addSlides }: TutorHandlers) {
   } satisfies ToolSet;
 }
 
+// some openai-compatible providers hand nested tool arguments back as a json
+// string instead of an object, and the sdk passes whatever it got straight
+// through - so unwrap one layer before anything trusts the shape
+function revive(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const s = value.trim();
+  if (!s.startsWith("{") && !s.startsWith("[")) return value;
+  try {
+    return JSON.parse(s);
+  } catch {
+    return value;
+  }
+}
+
+// the answer key is optional here even though we ask for it - a question we
+// can show but can't mark still beats no question at all
+const readableAsk = askLearnerSchema.extend({ grader: graderSchema.optional() });
+
+export type Ask = z.infer<typeof readableAsk> & { toolCallId: string };
+
+/**
+ * A parked question we can actually show, or null. Worth checking rather than
+ * casting: an unreadable widget used to reach the db and take the whole turn
+ * down with it, so the learner got no reply at all.
+ */
+export function readAsk(call: { toolCallId: string; input: unknown } | undefined): Ask | null {
+  if (!call || !call.input || typeof call.input !== "object") return null;
+
+  const raw = { ...(call.input as Record<string, unknown>) };
+  raw.widget = revive(raw.widget);
+  raw.figure = revive(raw.figure);
+  raw.grader = revive(raw.grader);
+  if (raw.grader && typeof raw.grader === "object") {
+    const g = raw.grader as Record<string, unknown>;
+    raw.grader = { ...g, answer: revive(g.answer) };
+  }
+
+  const parsed = readableAsk.safeParse(raw);
+  return parsed.success ? { toolCallId: call.toolCallId, ...parsed.data } : null;
+}
+
+/**
+ * What to keep in the model's history. A tool call we dropped can't stay: the
+ * next turn would open with a question nothing ever answered, which providers
+ * reject outright.
+ */
+export function historyAfter({
+  messages,
+  response,
+  text,
+  dropped,
+}: {
+  messages: ModelMessage[];
+  response: ModelMessage[];
+  text: string;
+  dropped: boolean;
+}): ModelMessage[] {
+  if (!dropped) return [...messages, ...response];
+  return [...messages, { role: "assistant", content: text || FALLBACK }];
+}
+
+export const FALLBACK = "Let me put that another way.";
+
 /** Runs until the agent either answers, acts, or asks the learner something. */
 export async function tutorStep({
   model,
@@ -198,16 +262,20 @@ export async function tutorStep({
     stopWhen: stepCountIs(4),
   });
 
-  const ask = result.toolCalls.find((c) => c.toolName === "askLearner");
+  const call = result.toolCalls.find((c) => c.toolName === "askLearner");
+  const ask = readAsk(call);
+  const dropped = Boolean(call) && !ask;
 
   return {
-    text: result.text,
+    text: dropped && !result.text ? FALLBACK : result.text,
     // present means we're parked waiting on the learner
-    ask: ask && {
-      toolCallId: ask.toolCallId,
-      ...(ask.input as z.infer<typeof askLearnerSchema>),
-    },
-    messages: [...messages, ...result.response.messages],
+    ask: ask ?? undefined,
+    messages: historyAfter({
+      messages,
+      response: result.response.messages,
+      text: result.text,
+      dropped,
+    }),
     usage: result.usage,
   };
 }
