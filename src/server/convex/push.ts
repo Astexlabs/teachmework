@@ -16,9 +16,11 @@ export const tell = internalAction({
     title: v.string(),
     body: v.string(),
     href: v.string(),
+    // lets a repeat replace the one already sitting in the tray
+    tag: v.optional(v.string()),
   },
   returns: v.null(),
-  handler: async (ctx, { clerkId, title, body, href }): Promise<null> => {
+  handler: async (ctx, { clerkId, title, body, href, tag }): Promise<null> => {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     if (!publicKey || !privateKey) return null;
@@ -32,7 +34,7 @@ export const tell = internalAction({
     const subs = await ctx.runQuery(internal.pushSubscriptions.forClerk, {
       clerkId,
     });
-    const payload = JSON.stringify({ title, body, href });
+    const payload = JSON.stringify({ title, body, href, tag });
 
     for (const sub of subs) {
       try {

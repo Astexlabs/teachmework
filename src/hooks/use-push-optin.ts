@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api } from "#/server/convex/_generated/api";
 
@@ -16,23 +16,54 @@ function toBytes(base64url: string) {
 
 export type PushState = "unsupported" | "off" | "asking" | "on" | "denied";
 
+function permissionState(): PushState {
+  if (typeof window === "undefined") return "off";
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) return "unsupported";
+  if (Notification.permission === "granted") return "on";
+  return Notification.permission === "denied" ? "denied" : "off";
+}
+
 /**
  * Turning this on has to happen inside the click - browsers only grant
  * notification permission from a real gesture, so this can't be an effect.
  */
 export function usePushOptin() {
   const save = useMutation(api.pushSubscriptions.save);
-  const [state, setState] = useState<PushState>(() => {
-    if (typeof window === "undefined") return "off";
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      return "unsupported";
-    }
-    return Notification.permission === "granted"
-      ? "on"
-      : Notification.permission === "denied"
-        ? "denied"
-        : "off";
-  });
+  const remove = useMutation(api.pushSubscriptions.remove);
+  const [state, setState] = useState<PushState>(permissionState);
+
+  // an endpoint the browser quietly rotated leaves us pushing into nothing, so
+  // re-save whatever it holds now on every load that already has permission
+  useEffect(() => {
+    if (state !== "on") return;
+    let live = true;
+
+    void (async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!live) return;
+      // permission granted with nothing subscribed is someone who turned it
+      // back off here - the browser keeps the grant, we don't keep the row
+      if (!sub) {
+        setState("off");
+        return;
+      }
+
+      const json = sub.toJSON();
+      if (!json.keys?.p256dh || !json.keys.auth) return;
+
+      await save({
+        endpoint: sub.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        userAgent: navigator.userAgent,
+      }).catch(() => null);
+    })();
+
+    return () => {
+      live = false;
+    };
+  }, [state, save]);
 
   const enable = async () => {
     const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -74,5 +105,20 @@ export function usePushOptin() {
     }
   };
 
-  return { state, enable };
+  /** Permission itself is the browser's to hand back - we just stop sending. */
+  const disable = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await remove({ endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      }
+    } catch {
+      // nothing to undo if the browser already dropped it
+    }
+    setState("off");
+  };
+
+  return { state, enable, disable };
 }
