@@ -113,7 +113,10 @@ export const runJob = internalAction({
       out: { lessonId?: Id<"learningLessons">; courseSlug?: string; problem?: string },
     ) => {
       await ctx.runMutation(internal.lessonJobs.finish, { jobId, ...out });
-      if (job.notify) {
+      const wants = await ctx.runQuery(internal.notifPrefs.allows, {
+        clerkId: job.clerkId,
+      });
+      if (job.notify && wants.lessonReady) {
         await ctx.runAction(internal.push.tell, {
           clerkId: job.clerkId,
           title: out.lessonId ? "Your lesson is ready" : "That one didn't work out",
@@ -122,6 +125,7 @@ export const runJob = internalAction({
             out.lessonId && out.courseSlug
               ? `/courses/${out.courseSlug}/lessons/${out.lessonId}`
               : "/courses",
+          tag: `lesson-${jobId}`,
         });
       }
       return null;
