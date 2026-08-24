@@ -42,21 +42,20 @@ export function DashboardHeader({
 
   if (bare) return null;
 
-  if (
+  const mobileHidden =
     !left &&
     !center &&
     hiddenPaths.some((p) =>
       typeof p === "string" ? pathname.startsWith(p) : p.test(pathname),
-    )
-  ) {
-    return null;
-  }
+    );
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-2 lg:px-12 sticky top-0 bg-background z-50">
+    <header
+      className={`${mobileHidden ? "hidden md:flex" : "flex"} items-center justify-between gap-4 border-b border-white/10 px-6 py-2 lg:px-12 sticky top-0 bg-background z-50`}
+    >
       <div className="flex items-center gap-8">
         {left ?? (
           <>
