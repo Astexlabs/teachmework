@@ -110,6 +110,9 @@ export default defineSchema({
 
   pushSubscriptions: defineTable({
     identityKey: v.string(),
+    // optional only because rows written before this field existed don't have
+    // it - forClerk falls back to scanning for those
+    clerkId: v.optional(v.string()),
     endpoint: v.string(),
     p256dh: v.string(),
     auth: v.string(),
@@ -118,7 +121,23 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_identity_key", ["identityKey"])
+    .index("by_clerk", ["clerkId"])
     .index("by_endpoint", ["endpoint"]),
+
+  notifPrefs: defineTable({
+    clerkId: v.string(),
+    reminders: v.boolean(),
+    // 0 sun - 6 sat, in the learner's own week
+    days: v.array(v.number()),
+    minuteOfDay: v.number(),
+    // minutes to add to utc to land on their clock, as the browser reports it
+    tzOffset: v.number(),
+    lessonReady: v.boolean(),
+    lastSentAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_clerk", ["clerkId"])
+    .index("by_reminders", ["reminders"]),
 
   courses: defineTable({
     title: v.string(),
