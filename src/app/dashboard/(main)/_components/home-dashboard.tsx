@@ -14,6 +14,8 @@ import { AskComposer } from "#/components/shared/ask-composer";
 import { api } from "#/server/convex/_generated/api";
 import { Id } from "#/server/convex/_generated/dataModel";
 
+import SetupNudges from "./setup-nudges";
+
 const LEAGUE_XP_GOAL = 175;
 
 export default function HomeDashboard() {
@@ -112,6 +114,8 @@ export default function HomeDashboard() {
               Explore Premium
             </div>
           </Link> */}
+
+          <SetupNudges />
 
           <div className="rounded-4xl border-2 border-white/10 p-6">
             <p className="font-semibold uppercase tracking-wide text-[#f5f4ef]/50">
