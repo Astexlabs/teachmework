@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
-import { chatTitle } from "../../lib/lessons/chat-title";
-import { figure, slideResponse, widgetConfig } from "../../lib/lessons/schema";
+import { chatTitle } from "@teachmework/core/lessons/chat-title";
+import { figure, slideResponse, widgetConfig } from "@teachmework/core/lessons/schema";
 import { internal } from "./_generated/api";
 import {
   internalMutation,

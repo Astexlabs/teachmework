@@ -10,13 +10,13 @@ import {
   lessonModel,
   readAsk,
   suggestReplies,
-} from "../../lib/lessons/agent";
-import { describeResponse } from "../../lib/lessons/describe";
-import { askLearnerSchema } from "../../lib/lessons/gen-schema";
-import { gradeSlide } from "../../lib/lessons/grade";
-import { samplePlot } from "../../lib/lessons/plot";
-import { CHAT_SYSTEM } from "../../lib/lessons/prompt";
-import { slideResponse, type SlideResponse } from "../../lib/lessons/schema";
+} from "./agent";
+import { describeResponse } from "@teachmework/core/lessons/describe";
+import { askLearnerSchema } from "@teachmework/core/lessons/gen-schema";
+import { gradeSlide } from "@teachmework/core/lessons/grade";
+import { samplePlot } from "@teachmework/core/lessons/plot";
+import { CHAT_SYSTEM } from "@teachmework/core/lessons/prompt";
+import { slideResponse, type SlideResponse } from "@teachmework/core/lessons/schema";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 

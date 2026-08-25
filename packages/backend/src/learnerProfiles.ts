@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { buildLearnerRecommendations } from "../../lib/learner/recommendations";
+import { buildLearnerRecommendations } from "@teachmework/core/learner/recommendations";
 import { api } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 

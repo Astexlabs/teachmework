@@ -3,7 +3,7 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
-import type { Grader, SlideBody } from "../../lib/lessons/schema";
+import type { Grader, SlideBody } from "@teachmework/core/lessons/schema";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import schema from "./schema";

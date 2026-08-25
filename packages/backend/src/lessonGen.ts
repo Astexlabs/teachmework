@@ -11,22 +11,22 @@ import {
   suggestReplies,
   tutorStep,
   tutorTools,
-} from "../../lib/lessons/agent";
-import { describeResponse } from "../../lib/lessons/describe";
-import type { FigureSpec, GenSlide } from "../../lib/lessons/gen-schema";
-import { gradeSlide } from "../../lib/lessons/grade";
-import { saidPlainly } from "../../lib/lessons/failure";
-import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
-import { cropPlot, samplePlot } from "../../lib/lessons/plot";
-import { LESSON_SYSTEM, PROMPT_VERSION, TEST_SYSTEM } from "../../lib/lessons/prompt";
-import type { Figure, SlideBody } from "../../lib/lessons/schema";
+} from "./agent";
+import { describeResponse } from "@teachmework/core/lessons/describe";
+import type { FigureSpec, GenSlide } from "@teachmework/core/lessons/gen-schema";
+import { gradeSlide } from "@teachmework/core/lessons/grade";
+import { saidPlainly } from "@teachmework/core/lessons/failure";
+import { MAX_GENS_PER_DAY } from "@teachmework/core/lessons/limits";
+import { cropPlot, samplePlot } from "@teachmework/core/lessons/plot";
+import { LESSON_SYSTEM, PROMPT_VERSION, TEST_SYSTEM } from "@teachmework/core/lessons/prompt";
+import type { Figure, SlideBody } from "@teachmework/core/lessons/schema";
 import {
   figure,
   slideResponse,
   widgetConfig,
   type SlideResponse,
   type WidgetConfig,
-} from "../../lib/lessons/schema";
+} from "@teachmework/core/lessons/schema";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { ActionCtx, action, internalAction } from "./_generated/server";

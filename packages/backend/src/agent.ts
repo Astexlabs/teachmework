@@ -11,16 +11,16 @@ import {
 } from "ai";
 import { z } from "zod";
 
-import { checkSlide } from "./check";
+import { checkSlide } from "@teachmework/core/lessons/check";
 import {
   askLearnerSchema,
   genLessonSchema,
   genSlideSchema,
   graderSchema,
   type GenSlide,
-} from "./gen-schema";
-import { LESSON_SYSTEM, TUTOR_SYSTEM } from "./prompt";
-import type { Grader, SlideBody } from "./schema";
+} from "@teachmework/core/lessons/gen-schema";
+import { LESSON_SYSTEM, TUTOR_SYSTEM } from "@teachmework/core/lessons/prompt";
+import type { Grader, SlideBody } from "@teachmework/core/lessons/schema";
 
 const OPENROUTER = "https://openrouter.ai/api/v1";
 const FIREWORKS = "https://api.fireworks.ai/inference/v1";

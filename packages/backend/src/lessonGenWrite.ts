@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { figure, grader, slideBody, widgetConfig } from "../../lib/lessons/schema";
+import { figure, grader, slideBody, widgetConfig } from "@teachmework/core/lessons/schema";
 import { internalMutation, internalQuery, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 

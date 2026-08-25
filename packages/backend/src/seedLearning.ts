@@ -1,4 +1,4 @@
-import type { Cell, Grader, SlideBody } from "../../lib/lessons/schema";
+import type { Cell, Grader, SlideBody } from "@teachmework/core/lessons/schema";
 import { internalMutation, MutationCtx } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 

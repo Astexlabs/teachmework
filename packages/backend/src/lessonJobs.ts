@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { MAX_GENS_PER_DAY } from "../../lib/lessons/limits";
+import { MAX_GENS_PER_DAY } from "@teachmework/core/lessons/limits";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 

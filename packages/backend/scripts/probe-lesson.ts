@@ -1,9 +1,9 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
-import { buildLesson, lessonModel, modelId } from "../src/lib/lessons/agent";
+import { buildLesson, lessonModel, modelId } from "../src/agent";
 
-process.loadEnvFile(".env.local");
+process.loadEnvFile(new URL("../../.env.local", import.meta.url).pathname);
 
 const [modelArg, ...words] = process.argv.slice(2);
 if (modelArg) process.env.LESSON_MODEL = modelArg;

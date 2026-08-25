@@ -11,7 +11,7 @@ import {
   tutorStep,
   tutorTools,
 } from "./agent";
-import type { GenLesson, GenSlide } from "./gen-schema";
+import type { GenLesson, GenSlide } from "@teachmework/core/lessons/gen-schema";
 
 const usage = {
   inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },

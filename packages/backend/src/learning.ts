@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 
-import { gradeSlide } from "../../lib/lessons/grade";
-import { scorePaper } from "../../lib/lessons/score";
+import { gradeSlide } from "@teachmework/core/lessons/grade";
+import { scorePaper } from "@teachmework/core/lessons/score";
 import {
   figure,
   slideBody,
   slideResponse,
   widgetConfig,
-} from "../../lib/lessons/schema";
+} from "@teachmework/core/lessons/schema";
 import { mutation, query, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 

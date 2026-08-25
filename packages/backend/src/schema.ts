@@ -7,7 +7,7 @@ import {
   slideBody,
   slideResponse,
   widgetConfig,
-} from "../../lib/lessons/schema";
+} from "@teachmework/core/lessons/schema";
 
 export default defineSchema({
   learnerProfiles: defineTable({
