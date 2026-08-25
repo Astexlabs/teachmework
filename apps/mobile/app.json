@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "teachmework",
+    "slug": "teachmework",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.teachmework.app"
+    },
+    "android": {
+      "package": "com.teachmework.app"
+    }
+  }
+}
