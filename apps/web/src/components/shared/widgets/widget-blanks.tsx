@@ -4,7 +4,7 @@ import { LayoutGroup } from "motion/react";
 import { useState } from "react";
 
 import { MathText } from "#/components/shared/math-text";
-import type { Pair } from "#/lib/lessons/schema";
+import type { Pair } from "@teachmework/core/lessons/schema";
 import { play } from "#/lib/sound";
 
 import { DraggableTile } from "./draggable-tile";

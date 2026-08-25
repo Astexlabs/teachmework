@@ -5,13 +5,13 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
 import { WidgetView } from "#/components/shared/widget-view";
-import { gradeSlide } from "#/lib/lessons/grade";
+import { gradeSlide } from "@teachmework/core/lessons/grade";
 import {
   emptyResponse,
   type Answer,
   type SlideResponse,
   type WidgetConfig,
-} from "#/lib/lessons/schema";
+} from "@teachmework/core/lessons/schema";
 
 /**
  * The gap between what a widget reports and what the grader expects is

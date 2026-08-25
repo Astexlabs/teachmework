@@ -9,10 +9,10 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 
 import { DashboardHeader } from "#/components/shared/dashboard-header";
 import { courseIcon } from "#/lib/course-icons";
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 import { LessonNode } from "./_components/lesson-node";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { Id } from "@teachmework/backend/data-model";
 
 export default function CoursePage({
   params,

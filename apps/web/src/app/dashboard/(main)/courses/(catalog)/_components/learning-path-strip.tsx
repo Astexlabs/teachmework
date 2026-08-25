@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef } from "react";
 
 import { courseIcon } from "#/lib/course-icons";
-import { Doc, Id } from "#/server/convex/_generated/dataModel";
+import { Doc, Id } from "@teachmework/backend/data-model";
 
 export function LearningPathStrip({
   paths,

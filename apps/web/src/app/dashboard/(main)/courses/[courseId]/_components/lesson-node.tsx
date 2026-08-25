@@ -9,7 +9,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { courseIcon } from "#/lib/course-icons";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { Id } from "@teachmework/backend/data-model";
 
 // the zig-zag: start, middle, end, middle - a four-step cycle reads as a trail
 // where a two-step left/right reads as a zip

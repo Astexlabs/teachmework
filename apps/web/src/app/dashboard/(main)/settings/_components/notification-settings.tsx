@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { SwitchRow } from "#/components/shared/switch-row";
 import { usePushOptin } from "#/hooks/use-push-optin";
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 import { DayPicker } from "./day-picker";
 

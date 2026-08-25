@@ -3,7 +3,7 @@
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 // the key travels as base64url in the env and as bytes to the browser
 function toBytes(base64url: string) {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Figure } from "#/lib/lessons/schema";
+import type { Figure } from "@teachmework/core/lessons/schema";
 
 const W = 400;
 const H = 320;

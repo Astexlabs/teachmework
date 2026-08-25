@@ -19,15 +19,15 @@ import { CompanionOrb } from "#/components/shared/companion-orb";
 import { CompanionSheet } from "#/components/shared/companion-sheet";
 import { useLeaveGuard } from "#/hooks/use-leave-guard";
 import { useSlideDwell } from "#/hooks/use-slide-dwell";
-import { nudgeLine } from "#/lib/lessons/nudge";
+import { nudgeLine } from "@teachmework/core/lessons/nudge";
 import {
   emptyResponse,
   isAnswered,
   type SlideResponse,
-} from "#/lib/lessons/schema";
-import { starters } from "#/lib/lessons/starters";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+} from "@teachmework/core/lessons/schema";
+import { starters } from "@teachmework/core/lessons/starters";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 import { LessonComplete } from "./lesson-complete";
 import { LessonProgressBar } from "./lesson-progress-bar";

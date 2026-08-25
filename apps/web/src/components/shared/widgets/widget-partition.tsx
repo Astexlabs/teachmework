@@ -3,7 +3,7 @@
 import { RotateClockwiseIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import type { Cell } from "#/lib/lessons/schema";
+import type { Cell } from "@teachmework/core/lessons/schema";
 
 export function WidgetPartition({
   cells,

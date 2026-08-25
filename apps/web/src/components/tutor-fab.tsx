@@ -10,7 +10,7 @@ import {
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
 
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 import {
   Sheet,
   SheetContent,

@@ -1,7 +1,7 @@
 import { ConvexHttpClient } from "convex/browser";
 import { NextResponse } from "next/server";
 
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
 

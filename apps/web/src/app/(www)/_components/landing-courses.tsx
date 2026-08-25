@@ -14,7 +14,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { courseIcon } from "#/lib/course-icons";
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 const serif = Faculty_Glyphic({ weight: "400", subsets: ["latin"] });
 

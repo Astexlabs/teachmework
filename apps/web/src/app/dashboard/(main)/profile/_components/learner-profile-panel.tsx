@@ -13,7 +13,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 const stageOptions = [
   { value: "secondary", label: "Senior secondary" },

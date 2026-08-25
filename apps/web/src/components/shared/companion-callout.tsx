@@ -1,7 +1,7 @@
 "use client";
 
 import { MathText } from "#/components/shared/math-text";
-import { previewText, stripStrayJson } from "#/lib/lessons/rich-text";
+import { previewText, stripStrayJson } from "@teachmework/core/lessons/rich-text";
 
 /**
  * The companion speaking up before it's been asked - a nudge on a slow slide, or

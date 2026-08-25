@@ -5,7 +5,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { WidgetView } from "#/components/shared/widget-view";
-import { emptyResponse, isAnswered, type SlideResponse } from "#/lib/lessons/schema";
+import { emptyResponse, isAnswered, type SlideResponse } from "@teachmework/core/lessons/schema";
 
 const widget = {
   kind: "choice" as const,

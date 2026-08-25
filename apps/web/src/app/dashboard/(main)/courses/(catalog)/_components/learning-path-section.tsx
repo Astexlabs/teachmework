@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { courseIcon } from "#/lib/course-icons";
-import { Doc } from "#/server/convex/_generated/dataModel";
+import { Doc } from "@teachmework/backend/data-model";
 import Link from "next/link";
 
 type LearningPathWithCourses = Doc<"learningPaths"> & {

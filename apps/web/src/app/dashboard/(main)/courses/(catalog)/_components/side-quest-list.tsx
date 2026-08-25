@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CompanionOrb } from "#/components/shared/companion-orb";
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 const LATEST = 5;
 const SHOWN = 3;

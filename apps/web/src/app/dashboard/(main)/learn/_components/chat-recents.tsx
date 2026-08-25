@@ -5,8 +5,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useQuery } from "convex/react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 export function ChatRecents({
   open,

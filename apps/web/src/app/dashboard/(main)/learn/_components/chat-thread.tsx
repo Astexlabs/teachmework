@@ -10,11 +10,11 @@ import { MathBlock } from "#/components/shared/math-block";
 import { MathText } from "#/components/shared/math-text";
 import { WidgetView } from "#/components/shared/widget-view";
 import { Bubble, BubbleContent } from "#/components/ui/bubble";
-import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
-import { emptyResponse, isAnswered, type SlideResponse } from "#/lib/lessons/schema";
+import { previewText, splitBlocks } from "@teachmework/core/lessons/rich-text";
+import { emptyResponse, isAnswered, type SlideResponse } from "@teachmework/core/lessons/schema";
 import { play } from "#/lib/sound";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 const rise = {
   initial: { opacity: 0, y: 10, scale: 0.98 },

@@ -10,8 +10,8 @@ import { ComposerModes, MODES, type AskMode } from "#/components/shared/composer
 import { WorkingGlow } from "#/components/shared/working-glow";
 import { usePushOptin } from "#/hooks/use-push-optin";
 import { play } from "#/lib/sound";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 /**
  * The one way to ask, on the home screen, in the catalogue and on /learn.

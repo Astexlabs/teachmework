@@ -4,8 +4,8 @@ import { MathText } from "#/components/shared/math-text";
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Pair } from "#/lib/lessons/schema";
-import { shuffled } from "#/lib/lessons/shuffle";
+import type { Pair } from "@teachmework/core/lessons/schema";
+import { shuffled } from "@teachmework/core/lessons/shuffle";
 import { play } from "#/lib/sound";
 
 // pair index doubles as the colour slot, so a matched row reads as one unit -

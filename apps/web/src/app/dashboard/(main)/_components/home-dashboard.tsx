@@ -11,8 +11,8 @@ import { useMemo, useState } from "react";
 
 import { courseIcon } from "#/lib/course-icons";
 import { AskComposer } from "#/components/shared/ask-composer";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 import SetupNudges from "./setup-nudges";
 

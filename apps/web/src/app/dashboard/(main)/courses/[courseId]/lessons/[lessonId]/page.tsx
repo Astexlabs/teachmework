@@ -1,5 +1,5 @@
 import { LessonPlayer } from "./_components/lesson-player";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { Id } from "@teachmework/backend/data-model";
 
 export default async function LessonPage({
   params,

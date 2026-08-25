@@ -1,6 +1,6 @@
 "use client";
 
-import type { SlideResponse, WidgetConfig } from "#/lib/lessons/schema";
+import type { SlideResponse, WidgetConfig } from "@teachmework/core/lessons/schema";
 
 import { WidgetBlanks } from "./widgets/widget-blanks";
 import { WidgetChoice } from "./widgets/widget-choice";

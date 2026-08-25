@@ -6,9 +6,9 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 
 import { MathText } from "#/components/shared/math-text";
-import { verdictFor } from "#/lib/lessons/score";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { verdictFor } from "@teachmework/core/lessons/score";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 export function TestReview({
   lessonId,

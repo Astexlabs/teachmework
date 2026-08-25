@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import type { LearnerProfileForUi } from "#/lib/learner/recommendations";
-import { buildTutorReply } from "#/lib/tutor/reply";
+import type { LearnerProfileForUi } from "@teachmework/core/learner/recommendations";
+import { buildTutorReply } from "@teachmework/core/tutor/reply";
 
 const validModes = new Set(["plan", "quiz", "explain", "search"]);
 

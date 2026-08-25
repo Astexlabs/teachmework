@@ -39,17 +39,17 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "#/components/ui/message-scroller";
-import { previewText, splitBlocks } from "#/lib/lessons/rich-text";
+import { previewText, splitBlocks } from "@teachmework/core/lessons/rich-text";
 import {
   emptyResponse,
   isAnswered,
   type Figure,
   type SlideResponse,
   type WidgetConfig,
-} from "#/lib/lessons/schema";
+} from "@teachmework/core/lessons/schema";
 import { cn } from "#/lib/utils";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 type Ask = { prompt: string; widget: WidgetConfig; figure?: Figure } | null;
 

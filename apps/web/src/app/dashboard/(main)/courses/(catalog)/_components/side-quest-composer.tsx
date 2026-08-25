@@ -6,7 +6,7 @@ import { useQuery } from "convex/react";
 
 import { AskComposer } from "#/components/shared/ask-composer";
 import { CompanionOrb } from "#/components/shared/companion-orb";
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 
 export function SideQuestComposer() {
   const job = useQuery(api.lessonJobs.mine, {});

@@ -2,7 +2,7 @@
 
 import { useBareScreen } from "#/hooks/use-bare-screen";
 
-import { api } from "#/server/convex/_generated/api";
+import { api } from "@teachmework/backend/api";
 import {
   Book01Icon,
   CrownIcon,

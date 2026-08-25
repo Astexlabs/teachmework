@@ -3,7 +3,7 @@
 import { FunctionPlot } from "#/components/shared/function-plot";
 import { MathText } from "#/components/shared/math-text";
 import { WidgetView } from "#/components/shared/widget-view";
-import type { SlideBody, SlideResponse } from "#/lib/lessons/schema";
+import type { SlideBody, SlideResponse } from "@teachmework/core/lessons/schema";
 
 export function SlideView({
   body,

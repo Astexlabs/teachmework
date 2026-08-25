@@ -9,8 +9,8 @@ import { useState } from "react";
 
 import { AskComposer } from "#/components/shared/ask-composer";
 import { CompanionOrb } from "#/components/shared/companion-orb";
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 
 import { ChatRecents } from "./chat-recents";
 import { ChatThread } from "./chat-thread";

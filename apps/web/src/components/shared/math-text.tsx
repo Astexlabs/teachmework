@@ -2,7 +2,7 @@
 
 import katex from "katex";
 
-import { stripMarkdown } from "#/lib/lessons/rich-text";
+import { stripMarkdown } from "@teachmework/core/lessons/rich-text";
 
 // Takes both inline conventions, because a model writing latex reaches for
 // either. Some of this is model-written now, so it isn't all ours: the plain

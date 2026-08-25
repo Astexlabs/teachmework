@@ -3,8 +3,8 @@
 import { useRef } from "react";
 
 import { MathText } from "#/components/shared/math-text";
-import { parseExpr } from "#/lib/lessons/expr";
-import { applyKey, exprToLatex } from "#/lib/lessons/math-input";
+import { parseExpr } from "@teachmework/core/lessons/expr";
+import { applyKey, exprToLatex } from "@teachmework/core/lessons/math-input";
 
 // Our own expression syntax, not latex - parseExpr and exprEquiv grade this, so
 // what the keys write has to stay readable to them.

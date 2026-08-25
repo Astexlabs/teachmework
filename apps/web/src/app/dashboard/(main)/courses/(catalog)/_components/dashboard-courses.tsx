@@ -3,8 +3,8 @@
 import { useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 
-import { api } from "#/server/convex/_generated/api";
-import { Id } from "#/server/convex/_generated/dataModel";
+import { api } from "@teachmework/backend/api";
+import { Id } from "@teachmework/backend/data-model";
 import { LearningPathSection } from "./learning-path-section";
 import { LearningPathStrip } from "./learning-path-strip";
 import { SideQuestComposer } from "./side-quest-composer";
