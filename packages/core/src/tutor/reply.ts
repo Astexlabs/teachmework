@@ -1,4 +1,4 @@
-import type { LearnerProfileForUi } from "#/lib/learner/recommendations";
+import type { LearnerProfileForUi } from "@teachmework/core/learner/recommendations";
 
 export type TutorMode = "plan" | "quiz" | "explain" | "search";
 

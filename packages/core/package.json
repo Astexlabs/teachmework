@@ -1,0 +1,15 @@
+{
+  "name": "@teachmework/core",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "convex": "^1.36.1",
+    "zod": "^4.4.3"
+  }
+}
