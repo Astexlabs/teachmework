@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# teachmework
 
-## Getting Started
+pnpm monorepo: a Next.js web app + PWA, an Expo React Native app (skeleton),
+shared domain packages, and a Convex backend.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+apps/web       Next.js 16 site + dashboard + PWA
+apps/mobile    Expo SDK 57 app (pings the backend)
+packages/core  pure domain logic (lessons, learner, tutor) - no react/next/dom
+packages/backend  Convex functions + schema + AI agent helper
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Dev
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm install
+ln -s ../../.env.local apps/web/.env.local   # canonical env lives at repo root
+pnpm dev          # web :3000 + convex dev
+pnpm dev:mobile   # expo dev server (set EXPO_PUBLIC_CONVEX_URL)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`convex.json` sits at the repo root with `functions: packages/backend/src`; run
+the convex CLI from the repo root. Deploys go through Vercel (`vercel.json`)
+which pushes convex functions then builds `apps/web`.

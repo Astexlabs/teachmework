@@ -1,13 +1,27 @@
 # This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `apps/web/node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 
-**Marketing site** (`src/app/(www)/`)
+**Marketing site** (`apps/web/src/app/(www)/`)
 - Public. No auth.
+
+## Repo layout (pnpm workspace)
+
+```
+apps/web       @teachmework/web      Next.js site + dashboard + PWA bits
+apps/mobile    @teachmework/mobile   Expo RN app (skeleton; pings the backend)
+packages/core    @teachmework/core    pure domain logic: lessons/* (validators,
+                                     grading, prompts, math), learner/, tutor/
+packages/backend @teachmework/backend convex functions + schema + AI agent helper
+```
+
+- `packages/core` must stay framework-free: no react, no next, no dom. It is consumed by web, mobile, and the backend alike.
+- `packages/backend` exports `@teachmework/backend/api` (the generated api) and `@teachmework/backend/data-model` (`Doc`/`Id` types) for clients.
+- Packages are consumed as source (exports map → `.ts`); Next transpiles them via `transpilePackages`, Metro compiles them natively. No build step per package.
 
 ## Conventions
 
-- Import alias: `#/` maps to `src/`. Always use `#/` — never `@/` or relative paths across feature boundaries.
+- Import alias `#/` maps to that **app's** `src/` (web + mobile only). Inside packages never use `#/` — self-reference by package name (`@teachmework/core/...`) or relative within a feature folder. Across workspaces always import by package name, never relative paths.
 - Package manager: `pnpm`, never `npm` or `yarn`. `pnpm add` for new deps, never
   `npm install` — an `npm install` writes a `package-lock.json` alongside our
   `pnpm-lock.yaml` and the two drift.
@@ -16,19 +30,21 @@ This version has breaking changes — APIs, conventions, and file structure may 
   `pnpm dlx`, which installs into a temporary environment and ignores the
   lockfile entirely — so both can run a different version from the one we pin.
   This matters most in CI: `vercel.json` builds with `pnpm exec convex deploy`.
-- Convex project config: `convex.json` at repo root. Function directory is `src/server/convex` (not the default `convex/`).
+- Convex project config: `convex.json` at repo root. Function directory is `packages/backend/src` (not the default `convex/`). Run the CLI from the repo root.
+- Env: canonical `.env.local` lives at repo root (gitignored). `apps/web/.env.local` is a symlink to it — recreate after a fresh clone if Next can't find env vars. Mobile uses `EXPO_PUBLIC_CONVEX_URL` (Expo inlines `EXPO_PUBLIC_*` at build time).
 
 ## Dev commands
 
 ```bash
-pnpm all          # Next.js (port 3000) + Convex dev in one terminal via concurrently
-pnpm dev          # Next.js (port 3000) + Convex dev in one terminal
-pnpm dev:next     # Next.js only (port 3000)
+pnpm dev          # web (port 3000) + Convex dev in one terminal via concurrently
+pnpm dev:web      # Next.js only (port 3000)
 pnpm dev:db       # Convex only
-pnpm typecheck    # tsc --noEmit — run this explicitly, build ignores type errors
-pnpm test         # vitest unit tests
+pnpm dev:mobile   # Expo dev server
+pnpm typecheck    # tsc --noEmit in every workspace — run explicitly, build ignores type errors
+pnpm test         # vitest across all workspaces (projects: web/core/backend/mobile)
 pnpm test:e2e     # playwright e2e
 pnpm lint         # eslint
+pnpm probe:lesson # hit buildLesson from the CLI (backend package)
 ```
 
 `typescript.ignoreBuildErrors` is `true` in `next.config.ts`. Type errors won't fail `pnpm build`. Always run `pnpm typecheck` to catch them.
