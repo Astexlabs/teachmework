@@ -198,6 +198,7 @@ export default function LandingCourses() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggle(g.key, g.active, opt)}
+                          suppressHydrationWarning
                           className="size-4 cursor-pointer appearance-none rounded border border-white/25 bg-transparent transition-colors checked:border-[#a3e635] checked:bg-[#a3e635]"
                         />
                         <span className={checked ? "text-foreground" : ""}>
@@ -228,6 +229,7 @@ export default function LandingCourses() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search tutorials"
+                suppressHydrationWarning
                 className="w-full rounded-full border border-white/15 bg-white/5 py-2.5 pl-11 pr-5 text-sm outline-none placeholder:text-foreground/40 focus:border-white/40"
               />
             </div>

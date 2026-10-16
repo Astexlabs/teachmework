@@ -10,6 +10,11 @@ import { ThemeProvider } from "#/components/theme-provider";
 import { PwaShell } from "#/components/pwa-shell";
 import { TutorFab } from "#/components/tutor-fab";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 const funnel = Funnel_Display({ subsets: ["latin"], variable: "--font-sans" });
 const swanky = Faculty_Glyphic({
   weight: "400",

@@ -2,7 +2,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import type { Metadata } from "next";
 
-export const dynamic = "force-static";
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Why Tech Skills Are No Longer Optional for Nigerians",

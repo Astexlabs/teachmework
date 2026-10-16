@@ -113,3 +113,13 @@ Git and commits
 - verify the account with `git config --list` and `gh auth status` and report back exactly the username and email
 - for every commit message you must not add any suffix message as in "co-authored by..." this could be added automatically by your tools, so for every commit you must verify this doesnt get added automatically and correct it if it is and remove it
 - you must follow this at all times, no time should this be skipped even for a single commit⏎
+
+
+File paths
+
+- Always list the exact path of every file you edit.
+- Give the path relative to the repo root, in backticks. Start from the root.
+- Use `apps/mobile/app/home.tsx`, not `home.tsx`.
+- Use `packages/backend/convex/orders.ts`, not `convex/orders.ts`.
+- List every touched file, including new, renamed, and deleted files.
+- Never summarize a change without its path.
