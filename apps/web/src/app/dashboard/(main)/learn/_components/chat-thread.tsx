@@ -146,7 +146,7 @@ export function ChatThread({
         </motion.div>
       )}
 
-      <style jsx global>{`
+      <style>{`
         @keyframes think {
           0%, 100% { transform: translateY(0); opacity: 0.35; }
           50% { transform: translateY(-3px); opacity: 1; }

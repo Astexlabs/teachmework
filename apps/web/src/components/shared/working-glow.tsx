@@ -78,7 +78,7 @@ export function WorkingGlow({ on, request }: { on: boolean; request: string }) {
         </div>
       </div>
 
-      <style jsx global>{`
+      <style>{`
         @keyframes working-sweep {
           0% { transform: translateX(0); }
           100% { transform: translateX(400%); }

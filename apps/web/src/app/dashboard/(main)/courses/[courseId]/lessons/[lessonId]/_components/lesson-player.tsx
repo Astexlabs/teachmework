@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { use, useState } from "react";
 
 import { CompanionCallout } from "#/components/shared/companion-callout";
 import {
@@ -45,12 +45,11 @@ type Verdict = {
 };
 
 export function LessonPlayer({
-  courseIdOrSlug,
-  lessonId,
+  params,
 }: {
-  courseIdOrSlug: string;
-  lessonId: Id<"learningLessons">;
+  params: Promise<{ courseId: string; lessonId: Id<"learningLessons"> }>;
 }) {
+  const { courseId: courseIdOrSlug, lessonId } = use(params);
   const data = useQuery(api.learning.lesson, { courseIdOrSlug, lessonId });
   const submitSlide = useMutation(api.learning.submitSlide);
   const completeLesson = useMutation(api.learning.completeLesson);

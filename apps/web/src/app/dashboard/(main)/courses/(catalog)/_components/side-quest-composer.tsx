@@ -45,7 +45,7 @@ export function SideQuestComposer() {
         ))}
       </div>
 
-      <style jsx global>{`
+      <style>{`
         @keyframes float-chevron {
           0%,
           100% {

@@ -1,21 +1,18 @@
-import { LessonPlayer } from "./_components/lesson-player";
+import { Suspense } from "react";
+
 import { Id } from "@teachmework/backend/data-model";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import { LessonPlayer } from "./_components/lesson-player";
+import LessonSkeleton from "./_components/lesson-skeleton";
 
-export default async function LessonPage({
+export default function LessonPage({
   params,
 }: {
-  params: Promise<{ courseId: string; lessonId: string }>;
+  params: Promise<{ courseId: string; lessonId: Id<"learningLessons"> }>;
 }) {
-  const { courseId, lessonId } = await params;
   return (
-    <LessonPlayer
-      courseIdOrSlug={courseId}
-      lessonId={lessonId as Id<"learningLessons">}
-    />
+    <Suspense fallback={<LessonSkeleton />}>
+      <LessonPlayer params={params} />
+    </Suspense>
   );
 }

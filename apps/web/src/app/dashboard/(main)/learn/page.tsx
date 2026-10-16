@@ -1,16 +1,12 @@
 import { Suspense } from "react";
 
-import { LearnView } from "./_components/learn-view";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import { DynamicLearn } from "./_components/dynamic-learn";
+import LearnSkeleton from "./_components/learn-skeleton";
 
 export default function Page() {
   return (
-    <Suspense>
-      <LearnView />
+    <Suspense fallback={<LearnSkeleton />}>
+      <DynamicLearn />
     </Suspense>
   );
 }
