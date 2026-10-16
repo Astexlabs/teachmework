@@ -8,11 +8,13 @@
  * @module
  */
 
+import type * as agent from "../agent.js";
 import type * as chat from "../chat.js";
 import type * as chatGen from "../chatGen.js";
 import type * as comments from "../comments.js";
 import type * as courses from "../courses.js";
 import type * as crons from "../crons.js";
+import type * as data_model from "../data_model.js";
 import type * as learnerProfiles from "../learnerProfiles.js";
 import type * as learning from "../learning.js";
 import type * as lessonGen from "../lessonGen.js";
@@ -35,11 +37,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  agent: typeof agent;
   chat: typeof chat;
   chatGen: typeof chatGen;
   comments: typeof comments;
   courses: typeof courses;
   crons: typeof crons;
+  data_model: typeof data_model;
   learnerProfiles: typeof learnerProfiles;
   learning: typeof learning;
   lessonGen: typeof lessonGen;

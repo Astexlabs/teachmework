@@ -4,7 +4,7 @@
   "private": true,
   "exports": {
     "./api": "./src/_generated/api.js",
-    "./data-model": "./src/data-model.ts",
+    "./data-model": "./src/data_model.ts",
     "./*": "./src/*.ts"
   },
   "scripts": {
