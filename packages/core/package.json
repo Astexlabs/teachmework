@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "convex": "^1.36.1",
+    "convex": "^1.48.0",
     "zod": "^4.4.3"
   }
 }
